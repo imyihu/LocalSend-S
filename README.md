@@ -15,7 +15,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| Windows | `localsend-simple-windows-portable.zip` | |
+| Windows | `localsend-simple-windows-portable.zip` | 便携压缩包，解压后双击 `localsend-simple.exe` 即用 |
 | Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，白底青盘启动图标 |
 
 ## 截图
