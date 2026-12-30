@@ -1,7 +1,6 @@
-# LocalSend 简约版（苹果风复刻）
+# LocalSend 简约版（换皮）
 
-把开源 [LocalSend](https://github.com/localsend/localsend) 的 Windows / Android 客户端重做成
-「苹果风 · 白底卡片」的简约界面，协议与功能不变，只重做视觉与交互。
+把开源 [LocalSend](https://github.com/localsend/localsend) 的 Windows / Android 客户端重做成简约界面，协议与功能不变，只重做视觉与交互。
 
 ```
 desktop/   Windows 版：C# + WPF 自研外壳（只对齐 LocalSend v2 协议，不复用上游代码）
