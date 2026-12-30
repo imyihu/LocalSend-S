@@ -32,6 +32,12 @@ android/   Android 版：上游 localsend 1.19.2 完整工程（Flutter + Rust�
 
 截图目录：`docs/screenshots/`（Desktop：`desktop-*.png`，Android：`android-*.png`）
 
+## 拖动到卡片自动发送，免去二次确认
+
+在「发送」页把文件或文件夹直接拖到附近设备的卡片上，松手即开始传输——不用先选文件、再点发送按钮，也不用再弹二次确认框。拖到哪张卡就发给哪台设备，卡片会给出高亮反馈，下方同时出现进度条。
+
+<img src="docs/screenshots/drag-to-send.gif" width="620" alt="拖动到卡片自动发送">
+
 ---
 
 ## desktop —— Windows 版（全自研）
