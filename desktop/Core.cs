@@ -20,13 +20,42 @@ namespace LSApple
     static class Paths
     {
         public static string AppDir = AppDomain.CurrentDomain.BaseDirectory;
-        public static string DataDir = System.IO.Path.Combine(AppDir, "data-apple");
+        public static string DataDir = System.IO.Path.Combine(AppDir, "data");
 
         public static string SettingsFile { get { return System.IO.Path.Combine(DataDir, "settings.json"); } }
 
         public static void Ensure()
         {
+            MigrateLegacy();   // 先迁移旧的 data-apple，成功则整目录改名成 data
             try { Directory.CreateDirectory(DataDir); } catch { }
+        }
+
+        // 旧版数据目录叫 data-apple，首次运行时把内容搬到 data（保留用户已有设置，并清掉旧目录）
+        static void MigrateLegacy()
+        {
+            try
+            {
+                string oldDir = System.IO.Path.Combine(AppDir, "data-apple");
+                if (!Directory.Exists(oldDir)) return;
+                if (!Directory.Exists(DataDir))
+                {
+                    try { Directory.Move(oldDir, DataDir); return; }
+                    catch { try { Directory.CreateDirectory(DataDir); } catch { } }
+                }
+                bool allCopied = true;
+                try
+                {
+                    foreach (string f in Directory.GetFiles(oldDir))
+                    {
+                        string dest = System.IO.Path.Combine(DataDir, System.IO.Path.GetFileName(f));
+                        if (File.Exists(dest)) continue;
+                        try { File.Copy(f, dest); } catch { allCopied = false; }
+                    }
+                }
+                catch { allCopied = false; }
+                if (allCopied) { try { Directory.Delete(oldDir, true); } catch { } }
+            }
+            catch { }
         }
     }
 
@@ -59,6 +88,7 @@ namespace LSApple
 
         public static Settings Load()
         {
+            Paths.Ensure();   // 先把数据目录建好 / 迁移旧目录，再读设置
             Settings s = new Settings();
             bool loaded = false;
             try
