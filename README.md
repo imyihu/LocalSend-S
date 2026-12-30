@@ -3,8 +3,8 @@
 把开源 [LocalSend](https://github.com/localsend/localsend) 的 Windows / Android 客户端重做成简约界面，协议与功能不变，只重做视觉与交互。
 
 ```
-desktop/   Windows 版：C# + WPF 自研外壳（只对齐 LocalSend v2 协议，不复用上游代码）
-android/   Android 版：上游 localsend 1.19.2 完整工程（Flutter + Rust），前端改皮 + 图标重做
+desktop/   Windows 版：C# + WPF 外壳（对齐 LocalSend v2 协议）
+android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改皮 + 图标重做
 ```
 
 ## 下载（免编译）
@@ -40,7 +40,7 @@ android/   Android 版：上游 localsend 1.19.2 完整工程（Flutter + Rust�
 
 ---
 
-## desktop —— Windows 版（全自研）
+## desktop —— Windows 版
 
 单文件、无安装、无第三方运行时依赖，双击即用。
 
@@ -76,10 +76,10 @@ android/   Android 版：上游 localsend 1.19.2 完整工程（Flutter + Rust�
 
 ---
 
-## android —— Android 版（上游完整工程）
+## android —— Android 版
 
-基于上游 `localsend 1.19.2 (+67)`，Flutter 3.41 / Rust 核心。**协议、传输、加密全部沿用上游**，
-只重做了前端界面与启动图标。本目录是可直接 `flutter build` 的完整工程。
+基于 `localsend 1.19.2 (+67)`，Flutter 3.41 / Rust 核心。**协议、传输、加密沿用原版**，
+只重做了前端界面与启动图标。本目录可直接 `flutter build`。
 
 ### 编译
 
@@ -117,5 +117,5 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 
 ## 许可
 
-- `android/` 源自 LocalSend（Apache-2.0），保留上游 `LICENSE` 与版权声明
-- `desktop/` 为本仓库自研实现
+- `android/` 源自 LocalSend（Apache-2.0），保留 `LICENSE` 与版权声明
+- `desktop/` 为本仓库实现
