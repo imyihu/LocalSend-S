@@ -13,6 +13,12 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 
 到 [Releases](https://github.com/imyihu/localsend-simple/releases/latest) 取现成安装包：
 
+## 拖动到卡片自动发送，免去二次确认
+
+在「发送」页把文件或文件夹直接拖到附近设备的卡片上，松手即开始传输——不用先选文件、再点发送按钮，也不用再弹二次确认框。拖到哪张卡就发给哪台设备，卡片会给出高亮反馈，下方同时出现进度条。
+
+<img src="docs/screenshots/drag-to-send.gif" width="620" alt="拖动到卡片自动发送">
+
 | 平台 | 文件 | 说明 |
 |---|---|---|
 | Windows | `localsend-simple-windows-portable.zip` | 便携压缩包，解压后双击 `localsend-simple.exe` 即用 |
@@ -33,12 +39,6 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 | <img src="docs/screenshots/android-receive.png" width="230" alt="接收"> | <img src="docs/screenshots/android-send.png" width="230" alt="发送"> | <img src="docs/screenshots/android-settings.png" width="230" alt="设置"> |
 
 截图目录：`docs/screenshots/`（Desktop：`desktop-*.png`，Android：`android-*.png`）
-
-## 拖动到卡片自动发送，免去二次确认
-
-在「发送」页把文件或文件夹直接拖到附近设备的卡片上，松手即开始传输——不用先选文件、再点发送按钮，也不用再弹二次确认框。拖到哪张卡就发给哪台设备，卡片会给出高亮反馈，下方同时出现进度条。
-
-<img src="docs/screenshots/drag-to-send.gif" width="620" alt="拖动到卡片自动发送">
 
 ---
 
