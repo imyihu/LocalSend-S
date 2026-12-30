@@ -1,0 +1,914 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="LocalSend" Width="1000" Height="700" MinWidth="380" MinHeight="460"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        Background="#FFFFFF" FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Ideal"
+        AllowDrop="True">
+
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+
+  <Window.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#0B988F"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#0A7F78"/>
+    <SolidColorBrush x:Key="AccentDown" Color="#086B66"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#86868B"/>
+    <SolidColorBrush x:Key="TextTertiary" Color="#A1A1A6"/>
+    <SolidColorBrush x:Key="Line" Color="#E8E8ED"/>
+    <SolidColorBrush x:Key="Fill" Color="#F5F5F7"/>
+    <SolidColorBrush x:Key="FillHover" Color="#EBEBEF"/>
+    <SolidColorBrush x:Key="Sidebar" Color="#F7F7F9"/>
+
+    <Style x:Key="GlyphFont" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- ============ 标题栏按钮 ============ -->
+    <Style x:Key="Caption" TargetType="Button">
+      <Setter Property="Width" Value="46"/>
+      <Setter Property="Height" Value="46"/>
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="#1D1D1F"/>
+      <Setter Property="Cursor" Value="Arrow"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#E6E6E6"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#DADADA"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="CaptionClose" TargetType="Button" BasedOn="{StaticResource Caption}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent">
+              <ContentPresenter x:Name="C" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#C42B1C"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#B02015"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- ============ 侧栏导航 ============ -->
+    <Style x:Key="Nav" TargetType="RadioButton">
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Foreground" Value="#3C3C41"/>
+      <Setter Property="Margin" Value="0,0,0,2"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="B" Background="Transparent" CornerRadius="7" Padding="8,0,8,0">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#ECECEF"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#E4E4E9"/>
+                <Setter Property="Foreground" Value="#1D1D1F"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- ============ 按钮 ============ -->
+    <Style x:Key="Primary" TargetType="Button">
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="18,0,18,0"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{StaticResource Accent}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="{StaticResource AccentHover}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="B" Property="Background" Value="{StaticResource AccentDown}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="B" Property="Background" Value="#D6D6DB"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Soft" TargetType="Button">
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Padding" Value="14,0,14,0"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="#2C2C31"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="#F2F2F4" CornerRadius="7" BorderThickness="1" BorderBrush="#E6E6EA" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#EAEAEE"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#E0E0E5"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Link" TargetType="Button">
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Padding" Value="4,2,4,2"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#EDF8F7"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="RowX" TargetType="Button">
+      <Setter Property="Width" Value="20"/>
+      <Setter Property="Height" Value="20"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="#B4B4B9"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent" CornerRadius="10">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#ECECEF"/>
+                <Setter Property="Foreground" Value="#3C3C41"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- ============ 开关（iOS 风格） ============ -->
+    <Style x:Key="Switch" TargetType="ToggleButton">
+      <Setter Property="Width" Value="42"/>
+      <Setter Property="Height" Value="25"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Grid Background="Transparent">
+              <Border x:Name="Track" CornerRadius="12.5" Background="#E2E2E7"/>
+              <Border x:Name="Thumb" Width="21" Height="21" CornerRadius="10.5" Background="#FFFFFF"
+                      HorizontalAlignment="Left" Margin="2,0,0,0">
+                <Border.Effect>
+                  <DropShadowEffect BlurRadius="3" ShadowDepth="1" Direction="270" Opacity="0.28" Color="#000000"/>
+                </Border.Effect>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="#0B988F"/>
+                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="Thumb" Property="Margin" Value="0,0,2,0"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- ============ 输入框 ============ -->
+    <Style x:Key="Input" TargetType="TextBox">
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="CaretBrush" Value="#1D1D1F"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="9,0,9,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="B" Background="#F5F5F7" CornerRadius="7" BorderThickness="1" BorderBrush="#EDEDF0">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="B" Property="BorderBrush" Value="#B5DEDB"/>
+                <Setter TargetName="B" Property="Background" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- ============ 卡片 / 文本 ============ -->
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="16,14,16,15"/>
+      <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+
+    <Style x:Key="H1" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="21"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+    </Style>
+    <Style x:Key="Sub" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+      <Setter Property="Margin" Value="0,5,0,0"/>
+    </Style>
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Row" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Foreground" Value="{StaticResource TextTertiary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <!-- 侧栏工具按钮（收起/展开） -->
+    <Style x:Key="IconBtn" TargetType="Button">
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent" CornerRadius="6">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#E7E7EC"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Bar" TargetType="ProgressBar">
+      <Setter Property="Height" Value="4"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Grid>
+              <Border CornerRadius="2" Background="#EDEDF0"/>
+              <Grid x:Name="PART_Track">
+                <Border x:Name="PART_Indicator" CornerRadius="2" Background="{StaticResource Accent}" HorizontalAlignment="Left"/>
+              </Grid>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="RootGrid">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="46"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- ================= 标题栏 ================= -->
+    <Grid x:Name="TitleBar" Grid.Row="0" Background="#FFFFFF">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+        <Image x:Name="Logo" Width="16" Height="16" Margin="0,0,7,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="LocalSend" FontSize="13" FontWeight="SemiBold" Foreground="#1D1D1F" VerticalAlignment="Center">
+          <TextBlock.RenderTransform>
+            <TranslateTransform Y="-1"/>
+          </TextBlock.RenderTransform>
+        </TextBlock>
+      </StackPanel>
+      <Border Height="1" VerticalAlignment="Bottom" Background="#E6E6EB" IsHitTestVisible="False"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Button x:Name="BtnMin" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="最小化"/>
+        <Button x:Name="BtnClose" Style="{StaticResource CaptionClose}" Content="&#xE8BB;" ToolTip="关闭"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- ================= 主体 ================= -->
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition x:Name="SidebarCol" Width="212"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- 侧栏 -->
+      <Border x:Name="SidebarPanel" Grid.Column="0" Background="{StaticResource Sidebar}" BorderBrush="#EDEDF0" BorderThickness="0,0,1,0">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <Grid x:Name="SideHead" Margin="16,10,10,8">
+            <TextBlock x:Name="NavHeader" Text="设备" FontSize="10.5" Foreground="#A1A1A6" VerticalAlignment="Center"/>
+            <Button x:Name="BtnCollapse" Style="{StaticResource IconBtn}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="收起侧栏">
+              <Viewbox Width="15" Height="15">
+                <Canvas Width="24" Height="24">
+                  <Path x:Name="Chev" Data="M14.6 6.2 L8.8 12 L14.6 17.8" Stroke="#71717A" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Viewbox>
+            </Button>
+          </Grid>
+
+          <StackPanel x:Name="NavStack" Grid.Row="1" Margin="10,0,10,0">
+            <RadioButton x:Name="NavSend" Style="{StaticResource Nav}" GroupName="nav" IsChecked="True" ToolTip="发送">
+              <StackPanel x:Name="RowSend" Orientation="Horizontal" HorizontalAlignment="Left">
+                <Viewbox x:Name="IcSend" Width="18" Height="18" Margin="0,0,11,0" VerticalAlignment="Center">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="M22 2 L15 22 L11 13 L2 9 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Path Data="M22 2 L11 13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock x:Name="LblSend" Text="发送" FontSize="12.5" VerticalAlignment="Center"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavReceive" Style="{StaticResource Nav}" GroupName="nav" ToolTip="接收">
+              <StackPanel x:Name="RowReceive" Orientation="Horizontal" HorizontalAlignment="Left">
+                <Viewbox x:Name="IcReceive" Width="18" Height="18" Margin="0,0,11,0" VerticalAlignment="Center">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="M21 15 L21 19 A2 2 0 0 1 19 21 L5 21 A2 2 0 0 1 3 19 L3 15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Path Data="M7 10 L12 15 L17 10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Path Data="M12 15 L12 3" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock x:Name="LblReceive" Text="接收" FontSize="12.5" VerticalAlignment="Center"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavHistory" Style="{StaticResource Nav}" GroupName="nav" ToolTip="历史记录">
+              <StackPanel x:Name="RowHistory" Orientation="Horizontal" HorizontalAlignment="Left">
+                <Viewbox x:Name="IcHistory" Width="18" Height="18" Margin="0,0,11,0" VerticalAlignment="Center">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="M12 2.8 A9.2 9.2 0 1 0 12 21.2 A9.2 9.2 0 1 0 12 2.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Path Data="M12 7.2 L12 12 L15.7 13.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock x:Name="LblHistory" Text="历史记录" FontSize="12.5" VerticalAlignment="Center"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" GroupName="nav" ToolTip="设置">
+              <StackPanel x:Name="RowSettings" Orientation="Horizontal" HorizontalAlignment="Left">
+                <Viewbox x:Name="IcSettings" Width="18" Height="18" Margin="0,0,11,0" VerticalAlignment="Center">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="M5 21 L5 14 M5 10 L5 3 M12 21 L12 12 M12 8 L12 3 M19 21 L19 16 M19 12 L19 3" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Path Data="M2 14 L8 14 M9 8 L15 8 M16 16 L22 16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock x:Name="LblSettings" Text="设置" FontSize="12.5" VerticalAlignment="Center"/>
+              </StackPanel>
+            </RadioButton>
+          </StackPanel>
+
+          <Border x:Name="MeCard" Grid.Row="2" Margin="12,0,12,14" Padding="10,10,10,10" Background="#F0F0F3" CornerRadius="9">
+            <StackPanel>
+              <TextBlock x:Name="MeAlias" Text="我的设备" FontSize="12" FontWeight="SemiBold" Foreground="#1D1D1F" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="MeAddr" Text="—" FontSize="10.5" Foreground="#98989D" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- 内容区 -->
+      <Border Grid.Column="1" Background="#FFFFFF">
+        <Grid>
+          <!-- ========== 发送页 ========== -->
+          <Grid x:Name="PageSend">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0">
+              <StackPanel Margin="28,20,28,24">
+                <Grid>
+                  <StackPanel Margin="0,0,124,0">
+                    <TextBlock Text="发送" Style="{StaticResource H1}"/>
+                    <TextBlock x:Name="SendSub" Text="拖入文件后点选设备，也可直接拖到下方设备卡上立即发送" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock x:Name="SendSummary" Text="" FontSize="11.5" Foreground="#86868B" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <Button x:Name="BtnSend" Style="{StaticResource Primary}" Content="发送" IsEnabled="False"/>
+                  </StackPanel>
+                </Grid>
+
+                <!-- 拖放区 -->
+                <Border x:Name="DropCard" Margin="0,16,0,12" CornerRadius="12" Background="#FAFAFB"
+                        BorderBrush="#E4E4E9" BorderThickness="1" Padding="20,18,20,18">
+                  <StackPanel>
+                    <TextBlock Text="&#xE8E5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="24" Foreground="#C3C3C8" HorizontalAlignment="Center"/>
+                    <TextBlock Text="把文件或文件夹拖到这里" HorizontalAlignment="Center" FontSize="12.5" Foreground="#6E6E73" Margin="0,9,0,0"/>
+                    <WrapPanel HorizontalAlignment="Center" Margin="0,13,0,0">
+                      <Button x:Name="BtnPickFiles" Style="{StaticResource Soft}" Content="选择文件" Margin="4,3,4,3"/>
+                      <Button x:Name="BtnPickFolder" Style="{StaticResource Soft}" Content="选择文件夹" Margin="4,3,4,3"/>
+                      <Button x:Name="BtnSendText" Style="{StaticResource Soft}" Content="发送文本" Margin="4,3,4,3"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- 待发送文件 -->
+                <Border x:Name="FilesCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                  <StackPanel>
+                    <Grid>
+                      <TextBlock x:Name="FilesTitle" Text="待发送 (0)" Style="{StaticResource Section}"/>
+                      <Button x:Name="BtnClearFiles" Style="{StaticResource Link}" Content="全部移除" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <ItemsControl x:Name="FileList" Margin="0,11,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Margin="0,0,0,9">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="26"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="Auto"/>
+                              <ColumnDefinition Width="26"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="#8E8E93" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Name}" FontSize="12.5" Foreground="#1D1D1F" TextTrimming="CharacterEllipsis"/>
+                              <TextBlock Text="{Binding Meta}" FontSize="11" Foreground="#A1A1A6" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <Button Grid.Column="3" Style="{StaticResource RowX}" Content="&#xE711;" Tag="{Binding}" ToolTip="移除"/>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+
+                <!-- 附近设备 -->
+                <Grid Margin="0,4,0,9">
+                  <TextBlock Text="附近设备" Style="{StaticResource Section}"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="ScanHint" Text="正在搜索…" FontSize="11" Foreground="#A1A1A6" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <Button x:Name="BtnManual" Style="{StaticResource Link}" Content="手动添加 IP"/>
+                  </StackPanel>
+                </Grid>
+                <Border x:Name="DeviceEmpty" CornerRadius="12" Background="#FAFAFB" BorderBrush="#E8E8ED" BorderThickness="1" Padding="18,16,18,16" Visibility="Collapsed">
+                  <TextBlock Text="没有发现附近的设备。请确认对方也打开了 LocalSend，并且处在同一局域网。" Style="{StaticResource Hint}"/>
+                </Border>
+                <ItemsControl x:Name="DeviceList" AllowDrop="True">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Width="{Binding CardWidth}" MinWidth="180" MinHeight="118" Margin="0,0,12,12" CornerRadius="14" BorderThickness="1" Padding="16,15,16,16">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Background" Value="#FFFFFF"/>
+                            <Setter Property="BorderBrush" Value="#E8E8ED"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Style.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#FAFAFB"/>
+                              </Trigger>
+                              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="BorderBrush" Value="#0B988F"/>
+                                <Setter Property="Background" Value="#F1FAF9"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                                <Setter Property="BorderBrush" Value="#0B988F"/>
+                                <Setter Property="Background" Value="#E6F6F5"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <StackPanel VerticalAlignment="Center">
+                          <Grid>
+                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="23" Foreground="#0B988F" HorizontalAlignment="Left"/>
+                            <TextBlock Text="&#xE735;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="#C9A227" HorizontalAlignment="Right"
+                                       Visibility="{Binding FavoriteVisibility}"/>
+                          </Grid>
+                          <TextBlock Text="{Binding Alias}" FontSize="16" FontWeight="SemiBold" Foreground="#1D1D1F" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Text="{Binding Meta}" FontSize="12" Foreground="#98989D" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 发送进度 -->
+                <Border x:Name="SendProgressCard" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,4,0,0">
+                  <StackPanel>
+                    <TextBlock Text="传输" Style="{StaticResource Section}"/>
+                    <ItemsControl x:Name="SendProgressList" Margin="0,10,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Background="#FBFBFC" CornerRadius="9" Padding="11,9,11,10" Margin="0,0,0,8" BorderBrush="#EFEFF2" BorderThickness="1">
+                            <StackPanel>
+                              <Grid>
+                                <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#1D1D1F" TextTrimming="CharacterEllipsis" Margin="0,0,60,0"/>
+                                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="#86868B" HorizontalAlignment="Right"/>
+                              </Grid>
+                              <ProgressBar Style="{StaticResource Bar}" Value="{Binding Percent, Mode=OneWay}" Maximum="100" Margin="0,7,0,0"/>
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+
+                <!-- 接收请求（发送页也提示一下） -->
+                <Border x:Name="SendIncomingHint" Visibility="Collapsed" Margin="0,10,0,0" CornerRadius="10" Background="#F1FAF9" BorderBrush="#D5ECEA" BorderThickness="1" Padding="12,10,12,10">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="#0B988F" Margin="0,0,9,0"/>
+                    <TextBlock x:Name="SendIncomingText" Text="有设备想发送文件给你" FontSize="12" Foreground="#1D1D1F" VerticalAlignment="Center"/>
+                    <Button x:Name="BtnGoReceive" Style="{StaticResource Link}" Content="去接收" Margin="8,0,0,0"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- ========== 接收页 ========== -->
+          <Grid x:Name="PageReceive" Visibility="Collapsed">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="28,20,28,24">
+                <TextBlock Text="接收" Style="{StaticResource H1}"/>
+                <TextBlock Text="保持开启，附近的设备随时可以发文件给你" Style="{StaticResource Sub}"/>
+
+                <Border Style="{StaticResource Card}" Margin="0,16,0,12">
+                  <StackPanel>
+                    <Grid>
+                      <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="ServerDot" Width="8" Height="8" Fill="#0B988F" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                        <TextBlock x:Name="ServerState" Text="接收服务已开启" FontSize="13" FontWeight="SemiBold" Foreground="#1D1D1F" VerticalAlignment="Center"/>
+                      </StackPanel>
+                      <TextBlock x:Name="ServerAddr" Text="—" FontSize="11.5" Foreground="#98989D" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <TextBlock Text="保存到" FontSize="11" Foreground="#A1A1A6"/>
+                        <TextBlock x:Name="RecvDest" Text="—" FontSize="12.5" Foreground="#1D1D1F" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnOpenDest" Style="{StaticResource Soft}" Content="打开文件夹"/>
+                        <Button x:Name="BtnChangeDest" Style="{StaticResource Soft}" Content="更改" Margin="8,0,0,0"/>
+                      </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="快速保存" FontSize="12.5" Foreground="#1D1D1F"/>
+                        <TextBlock Text="自动接收，不再询问" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwQuickSave" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- 接收请求 -->
+                <Border x:Name="IncomingCard" Visibility="Collapsed" Margin="0,0,0,12" CornerRadius="12" Background="#FFFFFF" BorderBrush="#0B988F" BorderThickness="1" Padding="16,14,16,15">
+                  <StackPanel>
+                    <Grid>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Foreground="#0B988F" Margin="0,0,9,0"/>
+                        <TextBlock x:Name="IncomingTitle" Text="收到新的接收请求" FontSize="13" FontWeight="SemiBold" Foreground="#1D1D1F" VerticalAlignment="Center"/>
+                      </StackPanel>
+                      <TextBlock x:Name="IncomingFrom" Text="" FontSize="11.5" Foreground="#98989D" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ItemsControl x:Name="IncomingFileList" Margin="0,11,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="24"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="#8E8E93" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" Foreground="#1D1D1F" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Meta}" FontSize="11" Foreground="#A1A1A6" VerticalAlignment="Center"/>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                      <Button x:Name="BtnDecline" Style="{StaticResource Soft}" Content="拒绝"/>
+                      <Button x:Name="BtnAccept" Style="{StaticResource Primary}" Content="接收" Margin="8,0,0,0"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- 接收进度 -->
+                <Border x:Name="RecvProgressCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                  <StackPanel>
+                    <TextBlock Text="正在接收" Style="{StaticResource Section}"/>
+                    <ItemsControl x:Name="RecvProgressList" Margin="0,10,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Background="#FBFBFC" CornerRadius="9" Padding="11,9,11,10" Margin="0,0,0,8" BorderBrush="#EFEFF2" BorderThickness="1">
+                            <StackPanel>
+                              <Grid>
+                                <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#1D1D1F" TextTrimming="CharacterEllipsis" Margin="0,0,60,0"/>
+                                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="#86868B" HorizontalAlignment="Right"/>
+                              </Grid>
+                              <ProgressBar Style="{StaticResource Bar}" Value="{Binding Percent, Mode=OneWay}" Maximum="100" Margin="0,7,0,0"/>
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+
+                <Border x:Name="RecvTipCard" CornerRadius="12" Background="#FAFAFB" BorderBrush="#E8E8ED" BorderThickness="1" Padding="16,14,16,14">
+                  <StackPanel>
+                    <TextBlock Text="没反应？" FontSize="12.5" FontWeight="SemiBold" Foreground="#1D1D1F"/>
+                    <TextBlock Text="请把手机和电脑连到同一个 Wi-Fi，并允许 LocalSend 通过防火墙。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- ========== 历史页 ========== -->
+          <Grid x:Name="PageHistory" Visibility="Collapsed">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="28,20,28,24">
+                <Grid>
+                  <StackPanel>
+                    <TextBlock Text="历史记录" Style="{StaticResource H1}"/>
+                    <TextBlock Text="最近发送和接收的文件" Style="{StaticResource Sub}"/>
+                  </StackPanel>
+                  <Button x:Name="BtnClearHistory" Style="{StaticResource Link}" Content="清空记录" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <Border x:Name="HistoryEmpty" CornerRadius="12" Background="#FAFAFB" BorderBrush="#E8E8ED" BorderThickness="1" Padding="18,18,18,18" Margin="0,16,0,0" Visibility="Collapsed">
+                  <TextBlock Text="还没有传输记录。" Style="{StaticResource Hint}"/>
+                </Border>
+                <ItemsControl x:Name="HistoryList" Margin="0,16,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="#FFFFFF" BorderBrush="#E8E8ED" BorderThickness="1" CornerRadius="10" Padding="12,10,12,11" Margin="0,0,0,8">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <Border Width="30" Height="30" CornerRadius="8" Background="#F2F2F4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="#6E6E73" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                          </Border>
+                          <StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="12.5" Foreground="#1D1D1F" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Meta}" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="11" Foreground="#B4B4B9" VerticalAlignment="Center"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- ========== 设置页 ========== -->
+          <Grid x:Name="PageSettings" Visibility="Collapsed">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="28,20,28,24">
+                <TextBlock Text="设置" Style="{StaticResource H1}"/>
+                <TextBlock Text="设备信息与传输偏好" Style="{StaticResource Sub}"/>
+
+                <Border Style="{StaticResource Card}" Margin="0,16,0,12">
+                  <StackPanel>
+                    <TextBlock Text="设备" FontSize="11" Foreground="#A1A1A6"/>
+                    <Grid x:Name="RowAlias" Margin="0,10,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Column="0" Grid.Row="0" Text="设备名称" Style="{StaticResource Row}" VerticalAlignment="Center"/>
+                      <TextBox x:Name="TxtAlias" Grid.Column="1" Grid.Row="0" Style="{StaticResource Input}" Width="160"/>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid x:Name="RowPort">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Column="0" Grid.Row="0" Text="端口" Style="{StaticResource Row}" VerticalAlignment="Center"/>
+                      <TextBox x:Name="TxtPort" Grid.Column="1" Grid.Row="0" Style="{StaticResource Input}" Width="90"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="接收" FontSize="11" Foreground="#A1A1A6"/>
+                    <Grid x:Name="RowDest" Margin="0,10,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Column="0" Grid.Row="0" Text="保存位置" Style="{StaticResource Row}" VerticalAlignment="Center"/>
+                      <StackPanel x:Name="DestStack" Grid.Column="1" Grid.Row="0" Orientation="Horizontal">
+                        <TextBox x:Name="TxtDest" Style="{StaticResource Input}" Width="130"/>
+                        <Button x:Name="BtnBrowseDest2" Style="{StaticResource Soft}" Content="浏览" Margin="8,0,0,0"/>
+                      </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="快速保存" Style="{StaticResource Row}"/>
+                        <TextBlock Text="收到文件时不询问，直接保存" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwQuickSave2" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="安全" FontSize="11" Foreground="#A1A1A6"/>
+                    <Grid Margin="0,10,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="加密传输" Style="{StaticResource Row}"/>
+                        <TextBlock Text="使用 HTTPS（自签名证书）与附近的设备通信" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwEncryption" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="需要 PIN" Style="{StaticResource Row}"/>
+                        <TextBlock Text="其他设备发送给你的请求需要输入 PIN" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwRequirePin" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid x:Name="PinRow" Margin="0,12,0,0" Visibility="Collapsed">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Column="0" Grid.Row="0" Text="PIN 码" Style="{StaticResource Row}" VerticalAlignment="Center"/>
+                      <TextBox x:Name="TxtPin" Grid.Column="1" Grid.Row="0" Style="{StaticResource Input}" Width="90" MaxLength="8"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="窗口与其它" FontSize="11" Foreground="#A1A1A6"/>
+                    <Grid Margin="0,10,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="退到系统托盘" Style="{StaticResource Row}"/>
+                        <TextBlock Text="最小化后缩到托盘；关闭窗口也只会退到后台，继续接收文件" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwTray" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="网络" Style="{StaticResource Row}"/>
+                        <TextBlock x:Name="NetInfo" Text="—" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <Button x:Name="BtnRestart" Grid.Column="1" Style="{StaticResource Soft}" Content="重启服务" VerticalAlignment="Center"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="VersionText" Text="LocalSend 简约版" FontSize="10.5" Foreground="#C3C3C8" Margin="2,2,0,0"/>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- 轻提示 -->
+          <Border x:Name="Toast" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,22"
+                  Background="#1D1D1F" CornerRadius="9" Padding="14,9,14,10">
+            <TextBlock x:Name="ToastText" Text="" FontSize="12" Foreground="#FFFFFF"/>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
+
+
+
+
+
+
+

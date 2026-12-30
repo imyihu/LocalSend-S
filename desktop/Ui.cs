@@ -1,0 +1,1766 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using System.Xml;
+using Forms = System.Windows.Forms;
+
+namespace LSApple
+{
+    class FileVm : VmBase
+    {
+        public string Name = "";
+        public string Meta = "";
+        public string Glyph = "\uE8A5";
+        public string Path = "";
+        public long Size;
+        public bool IsDir;
+    }
+
+    class DeviceVm : VmBase
+    {
+        public Peer Peer;
+        bool _sel;
+
+        public string Alias { get { return Peer.Alias; } }
+        public string Glyph { get { return Peer.Glyph; } }
+
+        public string Meta
+        {
+            get
+            {
+                bool online = (DateTime.Now - Peer.Seen).TotalSeconds < 40;
+                return Peer.TypeName + " · " + Peer.Ip + (online ? "" : " · 离线");
+            }
+        }
+
+        public bool IsSelected
+        {
+            get { return _sel; }
+            set { if (_sel != value) { _sel = value; Raise("IsSelected"); } }
+        }
+
+        bool _dropTarget;
+
+        public bool IsDropTarget
+        {
+            get { return _dropTarget; }
+            set { if (_dropTarget != value) { _dropTarget = value; Raise("IsDropTarget"); } }
+        }
+
+        public Visibility FavoriteVisibility
+        {
+            get { return Program.IsFavoriteStatic(this.Peer.Key) ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
+        public double CardWidth = 248;
+
+        public void Refresh()
+        {
+            Raise("Alias");
+            Raise("Meta");
+            Raise("Glyph");
+            Raise("FavoriteVisibility");
+            Raise("CardWidth");
+        }
+    }
+
+    class HistoryVm
+    {
+        // 必须是属性，字段不会被 WPF 绑定到
+        public string Name { get; set; }
+        public string Meta { get; set; }
+        public string Time { get; set; }
+        public string Glyph { get; set; }
+
+        public HistoryVm()
+        {
+            Name = "";
+            Meta = "";
+            Time = "";
+            Glyph = "\uE898";
+        }
+    }
+
+    class Controller
+    {
+        readonly Window _win;
+        AppCore _core;
+        Settings S;
+        Forms.NotifyIcon _tray;
+        System.Media.SoundPlayer _snd;
+        DispatcherTimer _toastTimer;
+        DispatcherTimer _tickTimer;
+
+        Grid _overlay;
+        TextBlock _ovTitle;
+        TextBlock _ovHint;
+        TextBox _ovInput;
+        Button _ovOk;
+        Action<string> _ovCallback;
+        Action _ovCancel;
+        bool _ovMulti;
+
+        readonly ObservableCollection<FileVm> _files = new ObservableCollection<FileVm>();
+        readonly ObservableCollection<DeviceVm> _devices = new ObservableCollection<DeviceVm>();
+        readonly ObservableCollection<OutTransfer> _outgoing = new ObservableCollection<OutTransfer>();
+        readonly ObservableCollection<InSession> _incomingActive = new ObservableCollection<InSession>();
+        readonly ObservableCollection<HistoryVm> _history = new ObservableCollection<HistoryVm>();
+        readonly HashSet<string> _selected = new HashSet<string>();
+        InSession _pending;
+        bool _suspend;
+        readonly List<string> _autoPaths = new List<string>();
+        string _autoTo;
+        int _startPage;
+        string _dndTestPath;
+        bool _quitting;
+
+        // 控件
+        Grid _titleBar; FrameworkElement _logo; Button _btnMin, _btnClose;
+        RadioButton _navSend, _navReceive, _navHistory, _navSettings;
+        TextBlock _meAlias, _meAddr;
+        Grid _pageSend, _pageReceive, _pageHistory, _pageSettings;
+        TextBlock _sendSub, _sendSummary; Button _btnSend;
+        Border _dropCard; Button _btnPickFiles, _btnPickFolder, _btnSendText;
+        Border _filesCard; TextBlock _filesTitle; Button _btnClearFiles; ItemsControl _fileList;
+        TextBlock _scanHint; Button _btnManual; Border _deviceEmpty; ItemsControl _deviceList;
+        Border _sendProgressCard; ItemsControl _sendProgressList;
+        Border _sendIncomingHint; TextBlock _sendIncomingText; Button _btnGoReceive;
+        EllipseHelper _dot;
+        TextBlock _serverState, _serverAddr, _recvDest; Button _btnOpenDest, _btnChangeDest;
+        ToggleButton _swQuickSave, _swQuickSave2, _swEncryption, _swRequirePin, _swTray;
+        Border _incomingCard; TextBlock _incomingTitle, _incomingFrom; ItemsControl _incomingFileList;
+        Button _btnDecline, _btnAccept;
+        Border _recvProgressCard; ItemsControl _recvProgressList; Border _recvTipCard;
+        Button _btnClearHistory; Border _historyEmpty; ItemsControl _historyList;
+        TextBox _txtAlias, _txtPort, _txtDest, _txtPin; Button _btnBrowseDest2; Grid _pinRow;
+        TextBlock _netInfo; Button _btnRestart; TextBlock _versionText;
+        Border _toast; TextBlock _toastText;
+        Border _rootBorder;
+        ColumnDefinition _sideCol; Grid _sideHead; Button _btnCollapse; System.Windows.Shapes.Path _chev;
+        TextBlock _navHeader; Border _meCard;
+        RadioButton[] _navItems; StackPanel[] _navRows; Viewbox[] _navIcons; TextBlock[] _navLabels;
+        bool _sideCollapsed;
+        bool _autoSidebar;
+        Grid _rowAlias, _rowPort, _rowDest; FrameworkElement _destStack; bool _rowsNarrow;
+
+        public Controller(Window win, string[] args)
+        {
+            _win = win;
+            Resolve();
+            Program.Current = this;
+            S = Settings.Load();
+            ApplyArgs(args);
+            Program.SettingsRef = S;
+            _core = new AppCore();
+            _core.S = S;
+
+            WireChrome();
+            WireNav();
+            WireSendPage();
+            WireReceivePage();
+            WireSettingsPage();
+            WireHistoryPage();
+            ApplySettingsToUi();
+            SetSidebar(S.SidebarCollapsed, false);
+            HookCore();
+            SetupTray();
+            StartSingleInstanceListener();
+            _core.Start();
+            RefreshDevices();
+            FillHistory();
+            RefreshState();
+            RefreshMe();
+            ShowPage(_startPage);
+
+            _tickTimer = new DispatcherTimer();
+            _tickTimer.Interval = TimeSpan.FromSeconds(4);
+            _tickTimer.Tick += delegate { RefreshDevices(); RefreshState(); };
+            _tickTimer.Start();
+
+            if (_autoPaths.Count > 0)
+            {
+                List<string> pending = new List<string>(_autoPaths);
+                _autoPaths.Clear();
+                AddPaths(pending.ToArray());
+            }
+            if (!string.IsNullOrEmpty(_autoTo)) StartAutoSend();
+            if (!string.IsNullOrEmpty(_dndTestPath)) StartDndTest();
+        }
+
+        // 测试用：--dndtest <文件> 等设备出现后模拟"拖到设备卡上直接发送"
+        void StartDndTest()
+        {
+            string p = _dndTestPath;
+            DispatcherTimer t = new DispatcherTimer();
+            t.Interval = TimeSpan.FromSeconds(6);
+            t.Tick += delegate
+            {
+                t.Stop();
+                if (_devices.Count == 0) { Toast("dndtest: 未发现设备"); return; }
+                SendDirect(_devices[0], new string[] { p });
+            };
+            t.Start();
+        }
+
+        // 测试用：--send 预置文件，--auto 自动发送到指定别名的设备
+        void StartAutoSend()
+        {
+            string target = _autoTo;
+            DispatcherTimer t = new DispatcherTimer();
+            t.Interval = TimeSpan.FromSeconds(1.5);
+            t.Tick += delegate
+            {
+                foreach (DeviceVm vm in _devices)
+                {
+                    if (vm.Peer.Alias != null && vm.Peer.Alias.IndexOf(target, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        _selected.Clear();
+                        _selected.Add(vm.Peer.Key);
+                        vm.IsSelected = true;
+                        t.Stop();
+                        DoSend();
+                        return;
+                    }
+                }
+            };
+            t.Start();
+        }
+
+        T El<T>(string name) where T : class { return _win.FindName(name) as T; }
+
+        void Resolve()
+        {
+            _titleBar = El<Grid>("TitleBar");
+            _logo = El<FrameworkElement>("Logo");
+            _btnMin = El<Button>("BtnMin");
+            _btnClose = El<Button>("BtnClose");
+            _navSend = El<RadioButton>("NavSend");
+            _navReceive = El<RadioButton>("NavReceive");
+            _navHistory = El<RadioButton>("NavHistory");
+            _navSettings = El<RadioButton>("NavSettings");
+            _sideCol = El<ColumnDefinition>("SidebarCol");
+            _sideHead = El<Grid>("SideHead");
+            _btnCollapse = El<Button>("BtnCollapse");
+            _chev = El<System.Windows.Shapes.Path>("Chev");
+            _navHeader = El<TextBlock>("NavHeader");
+            _meCard = El<Border>("MeCard");
+            _navItems = new RadioButton[] { _navSend, _navReceive, _navHistory, _navSettings };
+            _navRows = new StackPanel[] { El<StackPanel>("RowSend"), El<StackPanel>("RowReceive"), El<StackPanel>("RowHistory"), El<StackPanel>("RowSettings") };
+            _navIcons = new Viewbox[] { El<Viewbox>("IcSend"), El<Viewbox>("IcReceive"), El<Viewbox>("IcHistory"), El<Viewbox>("IcSettings") };
+            _navLabels = new TextBlock[] { El<TextBlock>("LblSend"), El<TextBlock>("LblReceive"), El<TextBlock>("LblHistory"), El<TextBlock>("LblSettings") };
+            _meAlias = El<TextBlock>("MeAlias");
+            _meAddr = El<TextBlock>("MeAddr");
+            _pageSend = El<Grid>("PageSend");
+            _pageReceive = El<Grid>("PageReceive");
+            _pageHistory = El<Grid>("PageHistory");
+            _pageSettings = El<Grid>("PageSettings");
+            _sendSub = El<TextBlock>("SendSub");
+            _sendSummary = El<TextBlock>("SendSummary");
+            _btnSend = El<Button>("BtnSend");
+            _dropCard = El<Border>("DropCard");
+            _btnPickFiles = El<Button>("BtnPickFiles");
+            _btnPickFolder = El<Button>("BtnPickFolder");
+            _btnSendText = El<Button>("BtnSendText");
+            _filesCard = El<Border>("FilesCard");
+            _filesTitle = El<TextBlock>("FilesTitle");
+            _btnClearFiles = El<Button>("BtnClearFiles");
+            _fileList = El<ItemsControl>("FileList");
+            _scanHint = El<TextBlock>("ScanHint");
+            _btnManual = El<Button>("BtnManual");
+            _deviceEmpty = El<Border>("DeviceEmpty");
+            _deviceList = El<ItemsControl>("DeviceList");
+            _sendProgressCard = El<Border>("SendProgressCard");
+            _sendProgressList = El<ItemsControl>("SendProgressList");
+            _sendIncomingHint = El<Border>("SendIncomingHint");
+            _sendIncomingText = El<TextBlock>("SendIncomingText");
+            _btnGoReceive = El<Button>("BtnGoReceive");
+            _serverState = El<TextBlock>("ServerState");
+            _serverAddr = El<TextBlock>("ServerAddr");
+            _recvDest = El<TextBlock>("RecvDest");
+            _btnOpenDest = El<Button>("BtnOpenDest");
+            _btnChangeDest = El<Button>("BtnChangeDest");
+            _swQuickSave = El<ToggleButton>("SwQuickSave");
+            _swQuickSave2 = El<ToggleButton>("SwQuickSave2");
+            _swEncryption = El<ToggleButton>("SwEncryption");
+            _swRequirePin = El<ToggleButton>("SwRequirePin");
+            _swTray = El<ToggleButton>("SwTray");
+            _incomingCard = El<Border>("IncomingCard");
+            _incomingTitle = El<TextBlock>("IncomingTitle");
+            _incomingFrom = El<TextBlock>("IncomingFrom");
+            _incomingFileList = El<ItemsControl>("IncomingFileList");
+            _btnDecline = El<Button>("BtnDecline");
+            _btnAccept = El<Button>("BtnAccept");
+            _recvProgressCard = El<Border>("RecvProgressCard");
+            _recvProgressList = El<ItemsControl>("RecvProgressList");
+            _recvTipCard = El<Border>("RecvTipCard");
+            _btnClearHistory = El<Button>("BtnClearHistory");
+            _historyEmpty = El<Border>("HistoryEmpty");
+            _historyList = El<ItemsControl>("HistoryList");
+            _txtAlias = El<TextBox>("TxtAlias");
+            _txtPort = El<TextBox>("TxtPort");
+            _txtDest = El<TextBox>("TxtDest");
+            _txtPin = El<TextBox>("TxtPin");
+            _pinRow = El<Grid>("PinRow");
+            _rowAlias = El<Grid>("RowAlias");
+            _rowPort = El<Grid>("RowPort");
+            _rowDest = El<Grid>("RowDest");
+            _destStack = El<FrameworkElement>("DestStack");
+            _btnBrowseDest2 = El<Button>("BtnBrowseDest2");
+            _netInfo = El<TextBlock>("NetInfo");
+            _btnRestart = El<Button>("BtnRestart");
+            _versionText = El<TextBlock>("VersionText");
+            _toast = El<Border>("Toast");
+            _toastText = El<TextBlock>("ToastText");
+            _dot = new EllipseHelper(El<System.Windows.Shapes.Ellipse>("ServerDot"));
+            _toastTimer = new DispatcherTimer();
+            _toastTimer.Interval = TimeSpan.FromSeconds(2.8);
+            _toastTimer.Tick += delegate
+            {
+                _toastTimer.Stop();
+                _toast.Visibility = Visibility.Collapsed;
+            };
+        }
+
+        class EllipseHelper
+        {
+            readonly System.Windows.Shapes.Ellipse _e;
+            public EllipseHelper(System.Windows.Shapes.Ellipse e) { _e = e; }
+            public void Set(Color c)
+            {
+                if (_e == null) return;
+                SolidColorBrush b = new SolidColorBrush(c);
+                b.Freeze();
+                _e.Fill = b;
+            }
+        }
+
+        // ------------------------------------------------ 窗口
+        void WireChrome()
+        {
+            _btnClose.Click += delegate { HideToTray(); };
+            if (_btnCollapse != null)
+            {
+                _btnCollapse.Click += delegate { SetSidebar(!_sideCollapsed, true); };
+            }
+            _btnMin.Click += delegate
+            {
+                if (S.MinimizeToTray && _tray != null)
+                {
+                    PlayCue();
+                    _win.Hide();
+                    _tray.ShowBalloonTip(1200, "LocalSend", "已缩到系统托盘，继续接收文件", Forms.ToolTipIcon.Info);
+                }
+                else _win.WindowState = WindowState.Minimized;
+            };
+            _titleBar.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
+            {
+                if (e.ButtonState == MouseButtonState.Pressed)
+                {
+                    try { _win.DragMove(); } catch { }
+                }
+            };
+            _win.SourceInitialized += delegate { ApplyDwm(); RemoveMaximizeBox(); };
+            _win.SizeChanged += delegate { AutoSidebar(); };
+            _win.StateChanged += delegate
+            {
+                if (_win.WindowState == WindowState.Maximized) _win.WindowState = WindowState.Normal;
+            };
+            _win.Loaded += delegate
+            {
+                LoadLogo();
+                if (S.W > 300 && S.H > 300)
+                {
+                    _win.Width = S.W;
+                    _win.Height = S.H;
+                }
+                if (S.X > -1000 && S.Y > -1000 && S.X != -1)
+                {
+                    try { _win.Left = S.X; _win.Top = S.Y; } catch { }
+                }
+                else
+                {
+                    _win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                }
+                try
+                {
+                    byte[] ico = AppCore.GetResource("app.ico");
+                    if (ico != null)
+                    {
+                        using (MemoryStream ms = new MemoryStream(ico))
+                        {
+                            System.Drawing.Icon icon = new System.Drawing.Icon(ms);
+                            _win.Icon = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, new Int32Rect(0, 0, 1, 1), BitmapSizeOptions.FromEmptyOptions());
+                        }
+                    }
+                }
+                catch { }
+            };
+            _win.Closing += delegate(object s, CancelEventArgs e)
+            {
+                if (!_quitting)
+                {
+                    e.Cancel = true;
+                    HideToTray();
+                    return;
+                }
+                SaveWindowState();
+                _core.Stop();
+                if (_tray != null) _tray.Visible = false;
+            };
+            _win.Closed += delegate { Application.Current.Shutdown(); };
+
+            _win.DragEnter += DragOverHandler;
+            _win.DragOver += DragOverHandler;
+            _win.DragLeave += delegate { SetDropHighlight(false); ClearDropTargets(); };
+            _win.Drop += DropHandler;
+        }
+
+        void DragOverHandler(object sender, DragEventArgs e)
+        {
+            ClearDropTargets();
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effects = DragDropEffects.Copy;
+                SetDropHighlight(true);
+            }
+            else e.Effects = DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        void DropHandler(object sender, DragEventArgs e)
+        {
+            SetDropHighlight(false);
+            ClearDropTargets();
+            string[] arr = e.Data.GetData(DataFormats.FileDrop) as string[];
+            if (arr == null || arr.Length == 0) return;
+            AddPaths(arr);
+        }
+
+        void SetDropHighlight(bool on)
+        {
+            if (_dropCard == null) return;
+            _dropCard.Background = new SolidColorBrush(on ? Color.FromRgb(0xF1, 0xF9, 0xF2) : Color.FromRgb(0xFA, 0xFA, 0xFB));
+            _dropCard.BorderBrush = new SolidColorBrush(on ? Color.FromRgb(0x1E, 0x8E, 0x3E) : Color.FromRgb(0xE4, 0xE4, 0xE9));
+        }
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+        [DllImport("user32.dll")]
+        static extern int GetWindowLong(IntPtr hwnd, int index);
+
+        [DllImport("user32.dll")]
+        static extern int SetWindowLong(IntPtr hwnd, int index, int newStyle);
+
+        void ApplyDwm()
+        {
+            IntPtr hwnd = new WindowInteropHelper(_win).Handle;
+            bool rounded = false;
+            try
+            {
+                int corner = 2; // DWMWCP_ROUND
+                rounded = DwmSetWindowAttribute(hwnd, 33, ref corner, 4) == 0;
+            }
+            catch { }
+            try
+            {
+                // COLORREF 0x00BBGGRR -> #E2E2E7
+                int color = unchecked((int)0x00E7E2E2);
+                DwmSetWindowAttribute(hwnd, 34, ref color, 4);
+            }
+            catch { }
+
+            // 1 像素边框：系统 DWM 边框不可用时用 WPF 兜底
+            _rootBorder = new Border();
+            _rootBorder.BorderThickness = new Thickness(1);
+            _rootBorder.BorderBrush = rounded ? Brushes.Transparent : new SolidColorBrush(Color.FromRgb(0xE2, 0xE2, 0xE7));
+            _rootBorder.IsHitTestVisible = false;
+            Grid root = El<Grid>("RootGrid");
+            if (root != null)
+            {
+                Grid.SetRowSpan(_rootBorder, 2);
+                root.Children.Add(_rootBorder);
+            }
+        }
+
+        void RemoveMaximizeBox()
+        {
+            try
+            {
+                IntPtr hwnd = new WindowInteropHelper(_win).Handle;
+                int style = GetWindowLong(hwnd, -16); // GWL_STYLE
+                style &= ~0x00010000; // WS_MAXIMIZEBOX
+                SetWindowLong(hwnd, -16, style);
+            }
+            catch { }
+        }
+
+        void LoadLogo()
+        {
+            // 标题栏 logo：从嵌入资源加载「纯青色圆盘」位图
+            try
+            {
+                byte[] png = AppCore.GetResource("logo.png");
+                if (png == null) return;
+                System.Windows.Controls.Image img = _logo as System.Windows.Controls.Image;
+                if (img == null) return;
+                BitmapImage bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.StreamSource = new MemoryStream(png);
+                bmp.EndInit();
+                img.Source = bmp;
+            }
+            catch { }
+        }
+
+        void SaveWindowState()
+        {
+            try
+            {
+                if (_win.WindowState == WindowState.Normal)
+                {
+                    S.W = _win.Width;
+                    S.H = _win.Height;
+                    S.X = _win.Left;
+                    S.Y = _win.Top;
+                }
+                S.Save();
+            }
+            catch { }
+        }
+
+        // ------------------------------------------------ 导航
+        void WireNav()
+        {
+            _navSend.Click += delegate { ShowPage(0); };
+            _navReceive.Click += delegate { ShowPage(1); };
+            _navHistory.Click += delegate { ShowPage(2); };
+            _navSettings.Click += delegate { ShowPage(3); };
+        }
+
+        void ShowPage(int i)
+        {
+            _pageSend.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _pageReceive.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed;
+            _pageHistory.Visibility = i == 2 ? Visibility.Visible : Visibility.Collapsed;
+            _pageSettings.Visibility = i == 3 ? Visibility.Visible : Visibility.Collapsed;
+            _navSend.IsChecked = i == 0;
+            _navReceive.IsChecked = i == 1;
+            _navHistory.IsChecked = i == 2;
+            _navSettings.IsChecked = i == 3;
+        }
+
+        // ------------------------------------------------ 发送页
+        void WireSendPage()
+        {
+            _fileList.ItemsSource = _files;
+            _deviceList.ItemsSource = _devices;
+            _sendProgressList.ItemsSource = _outgoing;
+            _recvProgressList.ItemsSource = _incomingActive;
+
+            _btnPickFiles.Click += delegate
+            {
+                Microsoft.Win32.OpenFileDialog dlg = new Microsoft.Win32.OpenFileDialog();
+                dlg.Multiselect = true;
+                dlg.Title = "选择要发送的文件";
+                if (dlg.ShowDialog(_win) == true) AddPaths(dlg.FileNames);
+            };
+            _btnPickFolder.Click += delegate
+            {
+                Forms.FolderBrowserDialog dlg = new Forms.FolderBrowserDialog();
+                dlg.Description = "选择要发送的文件夹";
+                if (dlg.ShowDialog() == Forms.DialogResult.OK) AddPaths(new string[] { dlg.SelectedPath });
+            };
+            _btnSendText.Click += delegate { PromptSendText(); };
+            _btnClearFiles.Click += delegate { _files.Clear(); RefreshState(); };
+            _fileList.AddHandler(Button.ClickEvent, new RoutedEventHandler(FileRowClick), true);
+            _deviceList.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler(DeviceClick), true);
+            _deviceList.AddHandler(UIElement.MouseRightButtonUpEvent, new MouseButtonEventHandler(DeviceRightClick), true);
+            _deviceList.AddHandler(UIElement.DragOverEvent, new DragEventHandler(DeviceDragOver), true);
+            _deviceList.AddHandler(UIElement.DropEvent, new DragEventHandler(DeviceDrop), true);
+            _btnSend.Click += delegate { DoSend(); };
+            _btnGoReceive.Click += delegate { ShowPage(1); };
+            _btnManual.Click += delegate { PromptManualIp(); };
+        }
+
+        void FileRowClick(object sender, RoutedEventArgs e)
+        {
+            Button b = e.OriginalSource as Button;
+            if (b == null) return;
+            FileVm vm = b.Tag as FileVm;
+            if (vm == null) return;
+            e.Handled = true;
+            _files.Remove(vm);
+            RefreshState();
+        }
+
+        void DeviceClick(object sender, MouseButtonEventArgs e)
+        {
+            DeviceVm vm = FindDeviceVm(e.OriginalSource);
+            if (vm == null) return;
+            ToggleDevice(vm);
+            e.Handled = true;
+        }
+
+        void DeviceRightClick(object sender, MouseButtonEventArgs e)
+        {
+            DeviceVm vm = FindDeviceVm(e.OriginalSource);
+            if (vm == null) return;
+            _core.ToggleFavorite(vm.Peer.Key);
+            vm.Refresh();
+            Toast(_core.IsFavorite(vm.Peer.Key) ? "已收藏 " + vm.Alias : "已取消收藏");
+            e.Handled = true;
+        }
+
+        void DeviceDragOver(object sender, DragEventArgs e)
+        {
+            DeviceVm vm = DeviceAt(e);
+            if (vm == null || !e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                ClearDropTargets();
+                return;
+            }
+            SetDropHighlight(false);
+            SetDropTarget(vm);
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+
+        void DeviceDrop(object sender, DragEventArgs e)
+        {
+            DeviceVm vm = DeviceAt(e);
+            if (vm == null) return;
+            string[] arr = e.Data.GetData(DataFormats.FileDrop) as string[];
+            e.Handled = true;
+            ClearDropTargets();
+            SetDropHighlight(false);
+            if (arr == null || arr.Length == 0) return;
+            SendDirect(vm, arr);
+        }
+
+        // 拖放事件里用命中测试拿光标下的控件，再往上找设备卡，比 OriginalSource 可靠
+        DeviceVm DeviceAt(DragEventArgs e)
+        {
+            HitTestResult hr = VisualTreeHelper.HitTest(_deviceList, e.GetPosition(_deviceList));
+            if (hr == null) return null;
+            return FindDeviceVm(hr.VisualHit);
+        }
+
+        void SetDropTarget(DeviceVm target)
+        {
+            foreach (DeviceVm vm in _devices) vm.IsDropTarget = (vm == target && target != null);
+        }
+
+        void ClearDropTargets()
+        {
+            foreach (DeviceVm vm in _devices) vm.IsDropTarget = false;
+        }
+
+        // 直接把拖到设备卡上的文件发出去，不进入待发送列表
+        void SendDirect(DeviceVm vm, string[] paths)
+        {
+            List<SendItem> items = ExpandPaths(paths);
+            if (items.Count == 0)
+            {
+                Toast("没有可发送的文件");
+                return;
+            }
+            if (!_selected.Contains(vm.Peer.Key))
+            {
+                _selected.Add(vm.Peer.Key);
+                vm.IsSelected = true;
+            }
+            RefreshState();
+            _core.SendTo(new List<Peer> { vm.Peer }, items);
+            Toast("发送 " + items.Count + " 个文件到 " + vm.Alias);
+        }
+
+        DeviceVm FindDeviceVm(object src)
+        {
+            DependencyObject d = src as DependencyObject;
+            while (d != null)
+            {
+                FrameworkElement fe = d as FrameworkElement;
+                if (fe != null)
+                {
+                    DeviceVm vm = fe.DataContext as DeviceVm;
+                    if (vm != null) return vm;
+                }
+                d = VisualTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
+        void ToggleDevice(DeviceVm vm)
+        {
+            if (_selected.Contains(vm.Peer.Key)) _selected.Remove(vm.Peer.Key);
+            else _selected.Add(vm.Peer.Key);
+            vm.IsSelected = _selected.Contains(vm.Peer.Key);
+            RefreshState();
+        }
+
+        public void AddPaths(string[] paths)
+        {
+            List<SendItem> items = ExpandPaths(paths);
+            foreach (SendItem it in items)
+            {
+                FileVm vm = new FileVm();
+                vm.Name = it.Name;
+                vm.Path = it.Path;
+                vm.Size = it.Size;
+                vm.Meta = Util.Human(it.Size);
+                vm.Glyph = Util.GlyphFor(it.Path, false);
+                _files.Add(vm);
+            }
+            if (items.Count > 0)
+            {
+                ShowPage(0);
+                RefreshState();
+            }
+        }
+
+        public static List<SendItem> ExpandPaths(IEnumerable<string> paths)
+        {
+            List<SendItem> list = new List<SendItem>();
+            foreach (string p in paths)
+            {
+                try
+                {
+                    if (Directory.Exists(p))
+                    {
+                        string root = p.TrimEnd('\\', '/');
+                        string parent = System.IO.Path.GetDirectoryName(root);
+                        string[] all = Directory.GetFiles(root, "*", SearchOption.AllDirectories);
+                        foreach (string f in all)
+                        {
+                            SendItem it = new SendItem();
+                            it.Path = f;
+                            it.Name = f.Substring(parent.Length + 1).Replace('\\', '/');
+                            it.Size = new FileInfo(f).Length;
+                            it.Mime = Util.MimeOf(f);
+                            list.Add(it);
+                        }
+                    }
+                    else if (File.Exists(p))
+                    {
+                        SendItem it = new SendItem();
+                        it.Path = p;
+                        it.Name = System.IO.Path.GetFileName(p);
+                        it.Size = new FileInfo(p).Length;
+                        it.Mime = Util.MimeOf(p);
+                        list.Add(it);
+                    }
+                }
+                catch { }
+            }
+            return list;
+        }
+
+        void RefreshState()
+        {
+            long total = 0;
+            foreach (FileVm f in _files) total += f.Size;
+            _filesCard.Visibility = _files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _filesTitle.Text = "待发送 (" + _files.Count.ToString(CultureInfo.InvariantCulture) + ")";
+            _sendProgressCard.Visibility = _outgoing.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _recvProgressCard.Visibility = _incomingActive.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            int nSel = _selected.Count;
+            if (_files.Count == 0)
+            {
+                _sendSummary.Text = "";
+                _btnSend.IsEnabled = false;
+            }
+            else
+            {
+                _sendSummary.Text = _files.Count + " 个文件 · " + Util.Human(total) + (nSel > 0 ? " · 已选 " + nSel + " 台设备" : " · 请点选设备");
+                _btnSend.IsEnabled = nSel > 0;
+            }
+            _deviceEmpty.Visibility = _devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _scanHint.Text = _devices.Count == 0 ? "正在搜索…" : "自动刷新";
+            _scanHint.Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xA6));
+        }
+
+        void DoSend()
+        {
+            List<Peer> targets = new List<Peer>();
+            foreach (DeviceVm vm in _devices)
+            {
+                if (_selected.Contains(vm.Peer.Key)) targets.Add(vm.Peer);
+            }
+            if (targets.Count == 0)
+            {
+                Toast("请先点选要发送到的设备");
+                return;
+            }
+            List<SendItem> items = ExpandPaths(_files.Select(x => x.Path).ToArray());
+            if (items.Count == 0) return;
+            _files.Clear();
+            RefreshState();
+            _core.SendTo(targets, items);
+            Toast("开始发送到 " + targets.Count + " 台设备");
+        }
+
+        void PromptSendText()
+        {
+            ShowOverlay("发送文本", "对方会收到一个 txt 文件", "", true, delegate (string text)
+            {
+                if (string.IsNullOrEmpty(text.Trim())) return;
+                string name = text.Trim();
+                if (name.Length > 24) name = name.Substring(0, 24);
+                name = Util.SafeName(name.Replace("\r", " ").Replace("\n", " ")) + ".txt";
+                string dir = System.IO.Path.Combine(Paths.DataDir, "text");
+                try { Directory.CreateDirectory(dir); } catch { }
+                string path = System.IO.Path.Combine(dir, name);
+                try
+                {
+                    File.WriteAllText(path, text, new UTF8Encoding(true));
+                }
+                catch (Exception ex) { Toast("保存失败：" + ex.Message); return; }
+                List<SendItem> items = ExpandPaths(new string[] { path });
+                if (items.Count == 0) return;
+                List<Peer> targets = TargetsOrAsk();
+                if (targets.Count == 0) return;
+                _core.SendTo(targets, items);
+            });
+        }
+
+        List<Peer> TargetsOrAsk()
+        {
+            List<Peer> targets = new List<Peer>();
+            foreach (DeviceVm vm in _devices)
+            {
+                if (_selected.Contains(vm.Peer.Key)) targets.Add(vm.Peer);
+            }
+            if (targets.Count == 0) Toast("请先点选一台设备，再发送");
+            return targets;
+        }
+
+        void PromptManualIp()
+        {
+            ShowOverlay("手动添加设备", "输入对方设备的 IP 地址（同一局域网）", "", false, delegate (string text)
+            {
+                string ip = text.Trim();
+                if (ip.Length == 0) return;
+                string url = "http://" + ip + ":" + S.Port + "/api/localsend/v2/info";
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    Resp r = Http.Send(url, "GET", null, 1500);
+                    if (r.Ok && !string.IsNullOrEmpty(r.Body))
+                    {
+                        Dictionary<string, object> d = Jx.Obj(Json.Parse(r.Body));
+                        if (d != null)
+                        {
+                            Peer p = Peer.FromJson(d, ip, S.Port);
+                            _core.AddPeerExternal(p);
+                            _win.Dispatcher.BeginInvoke(new Action(delegate { RefreshDevices(); Toast("已添加 " + p.Alias); }));
+                            return;
+                        }
+                    }
+                    _win.Dispatcher.BeginInvoke(new Action(delegate { Toast("没找到该地址上的 LocalSend"); }));
+                });
+            });
+        }
+
+        // ------------------------------------------------ 接收页
+        void WireReceivePage()
+        {
+            _swQuickSave.Checked += delegate { SetQuickSave(true); };
+            _swQuickSave.Unchecked += delegate { SetQuickSave(false); };
+            _btnAccept.Click += delegate { AcceptPending(); };
+            _btnDecline.Click += delegate { DeclinePending(); };
+            _btnOpenDest.Click += delegate { OpenFolder(S.Destination); };
+            _btnChangeDest.Click += delegate { BrowseDest(); };
+        }
+
+        void SetQuickSave(bool on)
+        {
+            if (_suspend) return;
+            S.QuickSave = on;
+            _swQuickSave.IsChecked = on;
+            _swQuickSave2.IsChecked = on;
+            S.Save();
+        }
+
+        void AcceptPending()
+        {
+            if (_pending == null) return;
+            InSession ses = _pending;
+            _pending = null;
+            _incomingCard.Visibility = Visibility.Collapsed;
+            _sendIncomingHint.Visibility = Visibility.Collapsed;
+            ses.Accept();
+            if (!_incomingActive.Contains(ses)) _incomingActive.Add(ses);
+            ShowPage(1);
+            RefreshState();
+        }
+
+        void DeclinePending()
+        {
+            if (_pending == null) return;
+            InSession ses = _pending;
+            _pending = null;
+            _incomingCard.Visibility = Visibility.Collapsed;
+            _sendIncomingHint.Visibility = Visibility.Collapsed;
+            ses.Decline();
+            Toast("已拒绝来自 " + ses.Title + " 的文件");
+            RefreshState();
+        }
+
+        void OnIncoming(InSession ses)
+        {
+            if (S.QuickSave)
+            {
+                ses.Accept();
+                if (!_incomingActive.Contains(ses)) _incomingActive.Add(ses);
+                RefreshState();
+                return;
+            }
+            _pending = ses;
+            ObservableCollection<FileVm> list = new ObservableCollection<FileVm>();
+            foreach (InFile f in ses.Files)
+            {
+                FileVm vm = new FileVm();
+                vm.Name = f.Name;
+                vm.Meta = Util.Human(f.Size);
+                vm.Glyph = Util.GlyphFor(f.Name, false);
+                list.Add(vm);
+            }
+            _incomingFileList.ItemsSource = list;
+            _incomingTitle.Text = "收到 " + ses.Files.Count + " 个文件 · " + Util.Human(ses.Total);
+            _incomingFrom.Text = "来自 " + ses.Title;
+            _incomingCard.Visibility = Visibility.Visible;
+            _sendIncomingText.Text = ses.Title + " 想发送 " + ses.Files.Count + " 个文件给你";
+            _sendIncomingHint.Visibility = Visibility.Visible;
+            if (!_win.IsVisible)
+            {
+                if (_tray != null) _tray.ShowBalloonTip(2500, "LocalSend", ses.Title + " 想发送文件给你", Forms.ToolTipIcon.Info);
+            }
+        }
+
+        // ------------------------------------------------ 设置页
+        void WireSettingsPage()
+        {
+            _txtAlias.LostFocus += delegate { ApplyAlias(); };
+            _txtAlias.KeyDown += delegate (object s, KeyEventArgs e) { if (e.Key == Key.Enter) ApplyAlias(); };
+            _txtPort.KeyDown += delegate (object s, KeyEventArgs e) { if (e.Key == Key.Enter) ApplyPort(); };
+            _txtDest.LostFocus += delegate { ApplyDest(); };
+            _txtDest.KeyDown += delegate (object s, KeyEventArgs e) { if (e.Key == Key.Enter) ApplyDest(); };
+            _btnBrowseDest2.Click += delegate { BrowseDest(); };
+            _swQuickSave2.Checked += delegate { SetQuickSave(true); };
+            _swQuickSave2.Unchecked += delegate { SetQuickSave(false); };
+            _swEncryption.Checked += delegate { SetEncryption(true); };
+            _swEncryption.Unchecked += delegate { SetEncryption(false); };
+            _swRequirePin.Checked += delegate { SetRequirePin(true); };
+            _swRequirePin.Unchecked += delegate { SetRequirePin(false); };
+            _swTray.Checked += delegate { S.MinimizeToTray = true; S.Save(); };
+            _swTray.Unchecked += delegate { S.MinimizeToTray = false; S.Save(); };
+            _txtPin.TextChanged += delegate
+            {
+                string t = "";
+                foreach (char c in _txtPin.Text) if (c >= '0' && c <= '9') t += c;
+                if (t != _txtPin.Text) _txtPin.Text = t;
+                S.Pin = t;
+                S.Save();
+            };
+            _btnRestart.Click += delegate { _core.RestartServer(); RefreshMe(); RefreshState(); Toast("服务已重启"); };
+        }
+
+        void ApplyAlias()
+        {
+            string v = _txtAlias.Text.Trim();
+            if (v.Length == 0) { _txtAlias.Text = S.Alias; return; }
+            if (v == S.Alias) return;
+            S.Alias = v;
+            S.Save();
+            RefreshMe();
+            _core.RestartServer();
+            Toast("设备名称已更新");
+        }
+
+        void ApplyPort()
+        {
+            int port;
+            if (!int.TryParse(_txtPort.Text.Trim(), out port) || port < 1 || port > 65535)
+            {
+                _txtPort.Text = S.Port.ToString(CultureInfo.InvariantCulture);
+                Toast("端口需在 1-65535 之间");
+                return;
+            }
+            if (port == S.Port) return;
+            S.Port = port;
+            S.Save();
+            _core.RestartServer();
+            RefreshMe();
+            Toast("端口已改为 " + port);
+        }
+
+        void ApplyDest()
+        {
+            string v = _txtDest.Text.Trim();
+            if (v.Length == 0) { _txtDest.Text = S.Destination; return; }
+            if (v == S.Destination) return;
+            try { Directory.CreateDirectory(v); } catch { Toast("无法使用该文件夹"); _txtDest.Text = S.Destination; return; }
+            S.Destination = v;
+            S.Save();
+            RefreshMe();
+        }
+
+        void BrowseDest()
+        {
+            Forms.FolderBrowserDialog dlg = new Forms.FolderBrowserDialog();
+            dlg.Description = "选择接收文件保存的位置";
+            if (dlg.ShowDialog() == Forms.DialogResult.OK)
+            {
+                S.Destination = dlg.SelectedPath;
+                S.Save();
+                RefreshMe();
+                Toast("保存位置已更新");
+            }
+        }
+
+        void SetEncryption(bool on)
+        {
+            if (_suspend) return;
+            S.Encryption = on;
+            S.Save();
+            _swEncryption.IsChecked = on;
+            _core.RestartServer();
+            RefreshMe();
+            Toast(on ? "已启用加密传输" : "已关闭加密传输");
+        }
+
+        void SetRequirePin(bool on)
+        {
+            if (_suspend) return;
+            S.RequirePin = on;
+            S.Save();
+            _swRequirePin.IsChecked = on;
+            _pinRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        public void ForcePort(int port)
+        {
+            if (port <= 0 || port > 65535 || port == S.Port) return;
+            S.Port = port;
+            _core.RestartServer();
+            ApplySettingsToUi();
+            RefreshMe();
+        }
+
+        public void ForceAlias(string alias)
+        {
+            if (string.IsNullOrEmpty(alias) || alias == S.Alias) return;
+            S.Alias = alias;
+            _core.RestartServer();
+            ApplySettingsToUi();
+            RefreshMe();
+        }
+
+        void ApplyArgs(string[] args)
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--port" && i + 1 < args.Length)
+                {
+                    int p;
+                    if (int.TryParse(args[i + 1], out p) && p > 0 && p < 65536) { S.Port = p; S.Persist = false; }
+                }
+                if (args[i] == "--alias" && i + 1 < args.Length) { S.Alias = args[i + 1]; S.Persist = false; }
+                if (args[i] == "--send" && i + 1 < args.Length) { _autoPaths.Add(args[i + 1]); S.Persist = false; }
+                if (args[i] == "--auto" && i + 1 < args.Length) { _autoTo = args[i + 1]; S.Persist = false; }
+                if (args[i] == "--page" && i + 1 < args.Length)
+                {
+                    int pg;
+                    if (int.TryParse(args[i + 1], out pg) && pg >= 0 && pg <= 3) _startPage = pg;
+                }
+                if (args[i] == "--dndtest" && i + 1 < args.Length) _dndTestPath = args[i + 1];
+                if (args[i] == "--self") Program.ShowLocalPeers = true;
+                if (args[i] == "--debug")
+                {
+                    Diag.On = true;
+                    Diag.FilePath = Path.Combine(Paths.DataDir, "debug.log");
+                }
+            }
+        }
+
+        void ApplySettingsToUi()
+        {
+            _suspend = true;
+            _txtAlias.Text = S.Alias;
+            _txtPort.Text = S.Port.ToString(CultureInfo.InvariantCulture);
+            _txtDest.Text = S.Destination;
+            _txtPin.Text = S.Pin;
+            _swQuickSave.IsChecked = S.QuickSave;
+            _swQuickSave2.IsChecked = S.QuickSave;
+            _swEncryption.IsChecked = S.Encryption;
+            _swRequirePin.IsChecked = S.RequirePin;
+            _swTray.IsChecked = S.MinimizeToTray;
+            _pinRow.Visibility = S.RequirePin ? Visibility.Visible : Visibility.Collapsed;
+            _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;
+            _suspend = false;
+        }
+
+        // ------------------------------------------------ 侧栏折叠
+        // 窗口变窄（竖屏比例）时自动收起侧栏，变宽后恢复用户自己的选择
+        void AutoSidebar()
+        {
+            double w = _win.ActualWidth;
+            if (w <= 0) return;
+            if (w < 780)
+            {
+                if (!_sideCollapsed) { _autoSidebar = true; SetSidebar(true, false); }
+            }
+            else if (_autoSidebar)
+            {
+                _autoSidebar = false;
+                SetSidebar(S.SidebarCollapsed, false);
+            }
+            ApplyCardWidth();
+        }
+
+        // 设备卡宽度跟着窗口走：宽窗口保持 248，窄窗口自动收窄
+        double _cardW = 248;
+
+        void ApplyCardWidth()
+        {
+            if (_win.ActualWidth <= 200) return;
+            double content = _win.ActualWidth - (_sideCollapsed ? 68 : 212) - 56;
+            ApplyRowLayout(content < 290);
+            double w = Math.Min(248, Math.Max(184, content - 14));
+            if (Math.Abs(w - _cardW) < 0.5) return;
+            _cardW = w;
+            for (int i = 0; i < _devices.Count; i++)
+            {
+                _devices[i].CardWidth = w;
+                _devices[i].Refresh();
+            }
+        }
+
+        // 窄屏时把“标签 + 输入框”改成上下两行，避免互相压住
+        static void SetStacked(Grid g, FrameworkElement ctl, bool narrow)
+        {
+            if (g == null || ctl == null) return;
+            if (narrow)
+            {
+                Grid.SetRow(ctl, 1);
+                Grid.SetColumn(ctl, 0);
+                Grid.SetColumnSpan(ctl, 2);
+                ctl.Margin = new Thickness(0, 8, 0, 0);
+                ctl.HorizontalAlignment = HorizontalAlignment.Right;
+            }
+            else
+            {
+                Grid.SetRow(ctl, 0);
+                Grid.SetColumn(ctl, 1);
+                Grid.SetColumnSpan(ctl, 1);
+                ctl.Margin = new Thickness(0);
+                ctl.HorizontalAlignment = HorizontalAlignment.Left;
+            }
+        }
+
+        void ApplyRowLayout(bool narrow)
+        {
+            if (narrow == _rowsNarrow) return;
+            _rowsNarrow = narrow;
+            SetStacked(_rowAlias, _txtAlias, narrow);
+            SetStacked(_rowPort, _txtPort, narrow);
+            SetStacked(_rowDest, _destStack, narrow);
+            SetStacked(_pinRow, _txtPin, narrow);
+        }
+
+        void SetSidebar(bool collapsed, bool save)
+        {
+            _sideCollapsed = collapsed;
+            if (_sideCol != null) _sideCol.Width = new GridLength(collapsed ? 68 : 212);
+            if (_navHeader != null) _navHeader.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+            if (_meCard != null) _meCard.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+            if (_sideHead != null) _sideHead.Margin = collapsed ? new Thickness(0, 10, 0, 8) : new Thickness(16, 10, 10, 8);
+            if (_btnCollapse != null)
+            {
+                _btnCollapse.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+                _btnCollapse.ToolTip = collapsed ? "展开侧栏" : "收起侧栏";
+            }
+            if (_chev != null)
+                _chev.Data = System.Windows.Media.Geometry.Parse(collapsed ? "M9.4 6.2 L15.2 12 L9.4 17.8" : "M14.6 6.2 L8.8 12 L14.6 17.8");
+            if (_navRows != null)
+            {
+                for (int i = 0; i < _navRows.Length; i++)
+                {
+                    if (_navLabels[i] != null) _navLabels[i].Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+                    if (_navRows[i] != null) _navRows[i].HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+                    if (_navIcons[i] != null) _navIcons[i].Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 11, 0);
+                    if (_navItems[i] != null) _navItems[i].Height = collapsed ? 42 : 34;
+                }
+            }
+            if (save && S != null) { S.SidebarCollapsed = collapsed; S.Save(); }
+            ApplyCardWidth();
+        }
+
+        void RefreshMe()
+        {
+            _meAlias.Text = S.Alias;
+            string ip = _core.BestIp;
+            _meAddr.Text = "在线 · " + ip + ":" + S.Port;
+            _serverAddr.Text = ip + ":" + S.Port;
+            _recvDest.Text = S.Destination;
+            _netInfo.Text = ip + " · 端口 " + S.Port + (S.Encryption ? " · HTTPS" : " · HTTP");
+            _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;
+            bool running = _core.Server != null && _core.Server.Running;
+            _dot.Set(running ? Color.FromRgb(0x34, 0xC7, 0x59) : Color.FromRgb(0xFF, 0x3B, 0x30));
+            _serverState.Text = running ? "接收服务已开启" : "接收服务未启动";
+        }
+
+        // ------------------------------------------------ 历史
+        void WireHistoryPage()
+        {
+            _historyList.ItemsSource = _history;
+            _btnClearHistory.Click += delegate
+            {
+                S.History.Clear();
+                S.Save();
+                FillHistory();
+                Toast("记录已清空");
+            };
+        }
+
+        void FillHistory()
+        {
+            _history.Clear();
+            List<Hist> list = new List<Hist>(S.History);
+            list.Reverse();
+            foreach (Hist h in list)
+            {
+                HistoryVm vm = new HistoryVm();
+                vm.Name = h.Name;
+                vm.Meta = (h.Dir == "out" ? "已发送" : "已接收") + " · " + h.Meta;
+                vm.Time = h.Time;
+                vm.Glyph = h.Dir == "out" ? "\uE898" : "\uE896";
+                _history.Add(vm);
+            }
+            _historyEmpty.Visibility = _history.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // ------------------------------------------------ 核心事件
+        void HookCore()
+        {
+            _core.PeersChanged += delegate { _win.Dispatcher.BeginInvoke(new Action(RefreshDevices)); };
+            _core.Incoming += delegate (InSession ses) { _win.Dispatcher.BeginInvoke(new Action(delegate { OnIncoming(ses); })); };
+            _core.ReceiveDone += delegate (InSession ses) { _win.Dispatcher.BeginInvoke(new Action(delegate { OnReceiveDone(ses); })); };
+            _core.TransferStarted += delegate (OutTransfer t) { _win.Dispatcher.BeginInvoke(new Action(delegate { OnTransferStarted(t); })); };
+            _core.TransferDone += delegate (OutTransfer t) { _win.Dispatcher.BeginInvoke(new Action(delegate { OnTransferDone(t); })); };
+            _core.Toast += delegate (string msg) { _win.Dispatcher.BeginInvoke(new Action(delegate { Toast(msg); })); };
+            _core.PinProvider = AskPin;
+        }
+
+        string AskPin(OutTransfer t)
+        {
+            t.Pin = "";
+            t.PinWait.Reset();
+            _win.Dispatcher.BeginInvoke(new Action(delegate
+            {
+                ShowOverlay("对方需要 PIN", t.Target.Alias + " 开启了 PIN 保护", "", false, delegate (string text)
+                {
+                    t.Pin = text.Trim();
+                    t.PinWait.Set();
+                });
+                _ovCancel = delegate { t.PinWait.Set(); };
+            }));
+            t.PinWait.WaitOne(90000);
+            return t.Pin;
+        }
+
+        void OnTransferStarted(OutTransfer t)
+        {
+            _outgoing.Add(t);
+            RefreshState();
+        }
+
+        void OnTransferDone(OutTransfer t)
+        {
+            Hist h = new Hist();
+            h.Dir = "out";
+            h.Name = t.Items.Count > 0 ? t.Items[0].Name : "文件";
+            if (t.Items.Count > 1) h.Name += " 等 " + t.Items.Count + " 个文件";
+            long total = 0;
+            foreach (SendItem it in t.Items) total += it.Size;
+            h.Meta = Util.Human(total) + " · → " + (t.Target != null ? t.Target.Alias : "");
+            h.Time = DateTime.Now.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture);
+            h.Glyph = Util.GlyphFor(t.Items.Count > 0 ? t.Items[0].Path : "", false);
+            h.Status = t.Status == "已发送" ? "ok" : "fail";
+            _core.AddHistory(h);
+            FillHistory();
+
+            DispatcherTimer dt = new DispatcherTimer();
+            dt.Interval = TimeSpan.FromSeconds(2.5);
+            dt.Tick += delegate
+            {
+                dt.Stop();
+                _outgoing.Remove(t);
+                RefreshState();
+            };
+            dt.Start();
+            if (t.Status != "已发送") Toast("发送失败：" + t.Status);
+        }
+
+        void OnReceiveDone(InSession ses)
+        {
+            Hist h = new Hist();
+            h.Dir = "in";
+            h.Name = ses.ShortName();
+            if (ses.Files.Count > 1) h.Name += " 等 " + ses.Files.Count + " 个文件";
+            h.Meta = Util.Human(ses.Got) + " · ← " + ses.Title;
+            h.Time = DateTime.Now.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture);
+            h.Glyph = Util.GlyphFor(ses.ShortName(), false);
+            h.Status = ses.Cancelled ? "fail" : "ok";
+            _core.AddHistory(h);
+            FillHistory();
+
+            DispatcherTimer dt = new DispatcherTimer();
+            dt.Interval = TimeSpan.FromSeconds(2.5);
+            dt.Tick += delegate
+            {
+                dt.Stop();
+                _incomingActive.Remove(ses);
+                RefreshState();
+            };
+            dt.Start();
+            Toast(ses.Cancelled ? "接收已取消" : "已保存到 " + S.Destination);
+        }
+
+        void RefreshDevices()
+        {
+            List<Peer> peers = _core.Snapshot();
+            for (int i = peers.Count - 1; i >= 0; i--)
+            {
+                if (_core.IsSelfPeer(peers[i])) peers.RemoveAt(i);
+            }
+            peers.Sort(delegate (Peer a, Peer b)
+            {
+                bool fa = _selected.Contains(a.Key) || _core.IsFavorite(a.Key);
+                bool fb = _selected.Contains(b.Key) || _core.IsFavorite(b.Key);
+                if (fa != fb) return fa ? -1 : 1;
+                return string.Compare(a.Alias, b.Alias, StringComparison.OrdinalIgnoreCase);
+            });
+
+            HashSet<string> seen = new HashSet<string>();
+            for (int i = 0; i < peers.Count; i++)
+            {
+                Peer p = peers[i];
+                seen.Add(p.Key);
+                DeviceVm found = null;
+                foreach (DeviceVm vm in _devices) { if (vm.Peer.Key == p.Key) { found = vm; break; } }
+                if (found == null)
+                {
+                    DeviceVm vm = new DeviceVm();
+                    vm.Peer = p;
+                    vm.CardWidth = _cardW;
+                    vm.IsSelected = _selected.Contains(p.Key);
+                    int insertAt = _devices.Count;
+                    for (int j = 0; j < _devices.Count; j++)
+                    {
+                        bool fj = _selected.Contains(_devices[j].Peer.Key) || _core.IsFavorite(_devices[j].Peer.Key);
+                        bool fj2 = _selected.Contains(p.Key) || _core.IsFavorite(p.Key);
+                        if (fj2 && !fj) { insertAt = j; break; }
+                    }
+                    _devices.Insert(insertAt, vm);
+                }
+                else
+                {
+                    found.Peer = p;
+                    found.IsSelected = _selected.Contains(p.Key);
+                    found.Refresh();
+                }
+            }
+            for (int i = _devices.Count - 1; i >= 0; i--)
+            {
+                if (!seen.Contains(_devices[i].Peer.Key)) _devices.RemoveAt(i);
+            }
+            RefreshState();
+        }
+
+        // ------------------------------------------------ 托盘
+        void SetupTray()
+        {
+            try
+            {
+                byte[] ico = AppCore.GetResource("app.ico");
+                Diag.W("tray ico bytes=" + (ico == null ? -1 : ico.Length));
+                if (ico == null) return;
+                _tray = new Forms.NotifyIcon();
+                _tray.Icon = new System.Drawing.Icon(new MemoryStream(ico));
+                _tray.Text = "LocalSend";
+                Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
+                menu.Items.Add("显示主界面", null, delegate { ShowMain(); });
+                menu.Items.Add("退出", null, delegate
+                {
+                    QuitApp();
+                });
+                _tray.ContextMenuStrip = menu;
+                _tray.DoubleClick += delegate { Diag.W("tray dblclick"); ShowMain(); };
+                _tray.Visible = true;
+                Diag.W("tray created visible=" + _tray.Visible);
+                byte[] wav = AppCore.GetResource("tray.wav");
+                if (wav != null)
+                {
+                    _snd = new System.Media.SoundPlayer(new MemoryStream(wav));
+                    _snd.Load();
+                    Diag.W("sound loaded=" + wav.Length);
+                }
+            }
+            catch (Exception ex) { Diag.W("tray setup failed: " + ex); }
+        }
+
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr hwnd, out int pid);
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(int idAttach, int idAttachTo, bool attach);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
+
+        void ShowMain()
+        {
+            _win.Show();
+            _win.WindowState = WindowState.Normal;
+            _win.Activate();
+            _win.Topmost = true;
+            _win.Topmost = false;
+
+            // 强制抢前台：第二次启动时窗口常常只是在后面闪一下
+            try
+            {
+                IntPtr hwnd = new WindowInteropHelper(_win).Handle;
+                int pid;
+                int fgThread = GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+                int myThread = GetWindowThreadProcessId(hwnd, out pid);
+                if (fgThread != myThread) AttachThreadInput(myThread, fgThread, true);
+                ShowWindow(hwnd, 9);           // SW_RESTORE
+                SetForegroundWindow(hwnd);
+                if (fgThread != myThread) AttachThreadInput(myThread, fgThread, false);
+            }
+            catch { }
+        }
+
+        // ------------------------------------------------ 单实例：再次启动时只把已有窗口叫到前台
+        EventWaitHandle _showEvent;
+        Thread _showListener;
+
+        void StartSingleInstanceListener()
+        {
+            try
+            {
+                _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEventName);
+            }
+            catch (Exception ex)
+            {
+                Diag.W("single-instance event failed: " + ex.Message);
+                return;
+            }
+            _showListener = new Thread(delegate ()
+            {
+                while (true)
+                {
+                    try
+                    {
+                        _showEvent.WaitOne();
+                        _win.Dispatcher.BeginInvoke(new Action(delegate { ShowMain(); }));
+                    }
+                    catch { }
+                }
+            });
+            _showListener.IsBackground = true;
+            _showListener.Name = "single-instance-listener";
+            _showListener.Start();
+        }
+
+        // 点右上角的叉 / Alt+F4：只退到后台（托盘），服务继续跑、继续收文件
+        void HideToTray()
+        {
+            try
+            {
+                SaveWindowState();
+                PlayCue();
+                _win.Hide();
+                if (_tray != null)
+                {
+                    _tray.Visible = true;
+                    _tray.ShowBalloonTip(1500, "LocalSend", "已退到后台，仍在接收文件；双击托盘图标可重新打开", Forms.ToolTipIcon.Info);
+                }
+            }
+            catch { }
+        }
+
+        // 退到后台时的提示音（柔和下行两音）
+        void PlayCue()
+        {
+            if (_snd == null) return;
+            try { _snd.Play(); }
+            catch (Exception ex) { Diag.W("cue failed: " + ex.Message); }
+        }
+
+        // 真正退出（只从托盘菜单"退出"走这条路）
+        void QuitApp()
+        {
+            _quitting = true;
+            if (_tray != null) _tray.Visible = false;
+            _win.Close();
+        }
+
+        // ------------------------------------------------ 提示 / 弹层
+        public void Toast(string msg)
+        {
+            if (_toast == null) return;
+            _toastText.Text = msg;
+            _toast.Visibility = Visibility.Visible;
+            _toastTimer.Stop();
+            _toastTimer.Start();
+        }
+
+        void OpenFolder(string path)
+        {
+            try { Process.Start("explorer.exe", "\"" + path + "\""); } catch { }
+        }
+
+        Grid Overlay()
+        {
+            if (_overlay != null) return _overlay;
+            Grid g = new Grid();
+            g.Background = new SolidColorBrush(Color.FromArgb(0x26, 0, 0, 0));
+            g.Visibility = Visibility.Collapsed;
+
+            Border card = new Border();
+            card.Background = Brushes.White;
+            card.CornerRadius = new CornerRadius(14);
+            card.Width = 400;
+            card.Padding = new Thickness(20, 18, 20, 18);
+            card.HorizontalAlignment = HorizontalAlignment.Center;
+            card.VerticalAlignment = VerticalAlignment.Center;
+            DropShadowEffect sh = new DropShadowEffect();
+            sh.BlurRadius = 30;
+            sh.ShadowDepth = 8;
+            sh.Opacity = 0.20;
+            sh.Color = Colors.Black;
+            card.Effect = sh;
+
+            StackPanel sp = new StackPanel();
+            _ovTitle = new TextBlock();
+            _ovTitle.FontSize = 15;
+            _ovTitle.FontWeight = FontWeights.SemiBold;
+            _ovTitle.Foreground = new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x1F));
+            sp.Children.Add(_ovTitle);
+
+            _ovHint = new TextBlock();
+            _ovHint.FontSize = 11;
+            _ovHint.Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xA6));
+            _ovHint.Margin = new Thickness(0, 4, 0, 0);
+            _ovHint.TextWrapping = TextWrapping.Wrap;
+            sp.Children.Add(_ovHint);
+
+            Border inputHost = new Border();
+            inputHost.Background = new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF7));
+            inputHost.CornerRadius = new CornerRadius(8);
+            inputHost.BorderThickness = new Thickness(1);
+            inputHost.BorderBrush = new SolidColorBrush(Color.FromRgb(0xED, 0xED, 0xF0));
+            inputHost.Margin = new Thickness(0, 14, 0, 0);
+            inputHost.Padding = new Thickness(10, 6, 10, 6);
+            _ovInput = new TextBox();
+            _ovInput.BorderThickness = new Thickness(0);
+            _ovInput.Background = Brushes.Transparent;
+            _ovInput.FontSize = 13;
+            _ovInput.Foreground = new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x1F));
+            _ovInput.CaretBrush = new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x1F));
+            _ovInput.AcceptsReturn = false;
+            _ovInput.TextWrapping = TextWrapping.Wrap;
+            inputHost.Child = _ovInput;
+            sp.Children.Add(inputHost);
+
+            StackPanel row = new StackPanel();
+            row.Orientation = Orientation.Horizontal;
+            row.HorizontalAlignment = HorizontalAlignment.Right;
+            row.Margin = new Thickness(0, 16, 0, 0);
+
+            Button cancel = new Button();
+            cancel.Content = "取消";
+            cancel.Style = (Style)_win.FindResource("Soft");
+            cancel.Margin = new Thickness(0, 0, 8, 0);
+            cancel.Click += delegate { HideOverlay(); Action cc = _ovCancel; if (cc != null) cc(); };
+            row.Children.Add(cancel);
+
+            _ovOk = new Button();
+            _ovOk.Content = "确定";
+            _ovOk.Style = (Style)_win.FindResource("Primary");
+            _ovOk.Click += delegate
+            {
+                string v = _ovInput.Text;
+                Action<string> cb = _ovCallback;
+                HideOverlay();
+                if (cb != null) cb(v);
+            };
+            row.Children.Add(_ovOk);
+            sp.Children.Add(row);
+
+            card.Child = sp;
+            g.Children.Add(card);
+            g.MouseLeftButtonDown += delegate { };
+            _ovInput.KeyDown += delegate (object s, KeyEventArgs e)
+            {
+                if (e.Key == Key.Enter && !_ovMulti)
+                {
+                    string v = _ovInput.Text;
+                    Action<string> cb = _ovCallback;
+                    HideOverlay();
+                    if (cb != null) cb(v);
+                }
+                else if (e.Key == Key.Escape) { HideOverlay(); Action cc = _ovCancel; if (cc != null) cc(); }
+            };
+            _win.KeyDown += delegate (object s, KeyEventArgs e)
+            {
+                if (e.Key == Key.Escape && _overlay != null && _overlay.Visibility == Visibility.Visible)
+                {
+                    HideOverlay();
+                    Action cc = _ovCancel;
+                    if (cc != null) cc();
+                }
+            };
+
+            Grid root = El<Grid>("RootGrid");
+            Grid.SetRowSpan(g, 2);
+            root.Children.Add(g);
+            _overlay = g;
+            return g;
+        }
+
+        void ShowOverlay(string title, string hint, string initial, bool multiline, Action<string> cb)
+        {
+            Overlay();
+            _ovCancel = null;
+            _ovTitle.Text = title;
+            _ovHint.Text = hint;
+            _ovInput.Text = initial ?? "";
+            _ovMulti = multiline;
+            _ovInput.AcceptsReturn = multiline;
+            _ovInput.Height = multiline ? 96 : 22;
+            _ovInput.VerticalContentAlignment = multiline ? VerticalAlignment.Top : VerticalAlignment.Center;
+            _ovCallback = cb;
+            _overlay.Visibility = Visibility.Visible;
+            _ovInput.Focus();
+            _ovInput.CaretIndex = _ovInput.Text.Length;
+        }
+
+        void HideOverlay()
+        {
+            if (_overlay != null) _overlay.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    static class Program
+    {
+        public static Controller Current;
+        public static Settings SettingsRef;
+        public static bool ShowLocalPeers;
+        public static string LogFile = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "localsend-apple.log");
+
+        // 单实例：同一用户会话里只允许一个主程序
+        public const string MutexName = "Local\\LocalSendApple.SingleInstance.v1";
+        public const string ShowEventName = "Local\\LocalSendApple.ShowExisting.v1";
+        static Mutex _instanceMutex;
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+
+        public static void Log(string msg)
+        {
+            try { File.AppendAllText(LogFile, DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + "  " + msg + "\r\n", Encoding.UTF8); } catch { }
+        }
+
+        public static bool IsFavoriteStatic(string key)
+        {
+            Settings s = SettingsRef;
+            if (s == null) return false;
+            return s.Favorites.Contains(key);
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            try
+            {
+                for (int i = 0; i < args.Length; i++)
+                {
+                    if (args[i] == "--data" && i + 1 < args.Length) Paths.DataDir = args[i + 1];
+                }
+                AppDomain.CurrentDomain.UnhandledException += delegate (object s, UnhandledExceptionEventArgs e)
+                {
+                    Log("UNHANDLED " + e.ExceptionObject);
+                };
+
+                // 单实例：已经有主程序在跑，就把它的窗口叫到前台，自己直接退出
+                bool createdNew = true;
+                try
+                {
+                    _instanceMutex = new Mutex(true, MutexName, out createdNew);
+                }
+                catch (Exception ex) { Log("mutex " + ex.Message); createdNew = true; }
+
+                if (!createdNew)
+                {
+                    try { AllowSetForegroundWindow(-1); } catch { }   // ASFW_ANY：把前台权限交给已存在的实例
+                    try
+                    {
+                        using (EventWaitHandle ev = EventWaitHandle.OpenExisting(ShowEventName)) ev.Set();
+                    }
+                    catch (Exception ex) { Log("show event " + ex.Message); }
+                    return;
+                }
+
+                Application app = new Application();
+                app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+                Window win = LoadWindow();
+                Controller c = new Controller(win, args);
+
+                app.Run(win);
+            }
+            catch (Exception ex)
+            {
+                Log("FATAL " + ex);
+                MessageBox.Show(ex.ToString(), "LocalSend 启动失败");
+            }
+        }
+
+        static Window LoadWindow()
+        {
+            System.Reflection.Assembly asm = System.Reflection.Assembly.GetExecutingAssembly();
+            using (Stream s = asm.GetManifestResourceStream("ui.xaml"))
+            {
+                if (s == null) throw new Exception("缺少 ui.xaml 资源");
+                using (XmlReader reader = XmlReader.Create(s))
+                {
+                    return (Window)XamlReader.Load(reader);
+                }
+            }
+        }
+    }
+}
+
+
+
+
+
+

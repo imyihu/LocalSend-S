@@ -1,0 +1,14 @@
+name: _localsend_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+workspace:
+  - app
+  - packages/localsend_isolates
+  - packages/typed_isolates
+
+dependency_overrides:
+  flutter_rust_bridge: 2.12.0
+
