@@ -8,6 +8,15 @@ desktop/   Windows 版：C# + WPF 自研外壳（只对齐 LocalSend v2 协议�
 android/   Android 版：上游 localsend 1.19.2 完整工程（Flutter + Rust），前端改皮 + 图标重做
 ```
 
+## 下载（免编译）
+
+到 [Releases](https://github.com/imyihu/localsend-simple/releases/latest) 取现成安装包：
+
+| 平台 | 文件 | 说明 |
+|---|---|---|
+| Windows | `localsend-simple-windows-portable.zip` | 便携压缩包，解压后双击 `localsend-simple.exe` 即用，配置存在同目录 `data-apple\` |
+| Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，白底青盘启动图标 |
+
 ---
 
 ## desktop —— Windows 版（全自研）
