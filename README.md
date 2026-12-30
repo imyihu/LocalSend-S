@@ -16,6 +16,22 @@ android/   Android 版：上游 localsend 1.19.2 完整工程（Flutter + Rust�
 | Windows | `localsend-simple-windows-portable.zip` | 便携压缩包，解压后双击 `localsend-simple.exe` 即用，配置存在同目录 `data-apple\` |
 | Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，白底青盘启动图标 |
 
+## 截图
+
+**Windows 版**（自绘标题栏、左侧四页签、卡片式右对齐值）
+
+| 发送 | 接收 | 设置 |
+|---|---|---|
+| <img src="docs/screenshots/desktop-send.png" width="280" alt="发送"> | <img src="docs/screenshots/desktop-receive.png" width="280" alt="接收"> | <img src="docs/screenshots/desktop-settings.png" width="280" alt="设置"> |
+
+**Android 版**（苹果风白卡片、等线三角标记、iOS 式底部标签栏）
+
+| 接收 | 发送 | 设置 |
+|---|---|---|
+| <img src="docs/screenshots/android-receive.png" width="230" alt="接收"> | <img src="docs/screenshots/android-send.png" width="230" alt="发送"> | <img src="docs/screenshots/android-settings.png" width="230" alt="设置"> |
+
+截图目录：`docs/screenshots/`（Desktop：`desktop-*.png`，Android：`android-*.png`）
+
 ---
 
 ## desktop —— Windows 版（全自研）
