@@ -18,13 +18,13 @@ android/   Android 版：上游 localsend 1.19.2 完整工程（Flutter + Rust�
 
 ## 截图
 
-**Windows 版**（自绘标题栏、左侧四页签、卡片式右对齐值）
+**Windows 版**（自绘标题栏、左侧四页签、值右对齐）
 
 | 发送 | 接收 | 设置 |
 |---|---|---|
 | <img src="docs/screenshots/desktop-send.png" width="280" alt="发送"> | <img src="docs/screenshots/desktop-receive.png" width="280" alt="接收"> | <img src="docs/screenshots/desktop-settings.png" width="280" alt="设置"> |
 
-**Android 版**（苹果风白卡片、等线三角标记、iOS 式底部标签栏）
+**Android 版**（白底卡片、等线三角标记、底部标签栏）
 
 | 接收 | 发送 | 设置 |
 |---|---|---|
