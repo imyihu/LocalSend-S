@@ -23,6 +23,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 |---|---|---|
 | Windows | `localsend-simple-windows-portable.zip` | 便携压缩包，解压后双击 `localsend-simple.exe` 即用 |
 | Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，白底青盘启动图标 |
+| Android（共存版） | `localsend-simple-arm64-coexist.apk` | 包名带 `.s` 后缀：`org.localsend.localsend_app.s`，桌面名字显示 **LocalSend S**。**包名不同，可与原版/旧版同时装在同一台手机上**（其余界面、功能、协议完全一致） |
 
 ## 截图
 
@@ -93,6 +94,8 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 ```
 
 产物约 42.8 MB（仅 arm64-v8a，混淆 + 资源压缩）。
+
+需要一份能和官方版/旧版**同机共存**的包时，在 `app/android/gradle.properties` 里加一行 `pkgSuffix=.s`（或给 Gradle 传 `-PpkgSuffix=.s`）再构建，得到的包名是 `org.localsend.localsend_app.s`、桌面名字为 `LocalSend S`；`applicationId` 与各 provider 的 authorities 会自动跟着变，装在同一台手机上不会冲突。删掉这一行就回到原包名。
 
 > 仓库未包含签名密钥（`*.jks` / `key.properties`）。本机自行签名时在 `app/android/` 下放一份
 > keystore 与 `key.properties` 即可，或用 `--debug` 直接跑。

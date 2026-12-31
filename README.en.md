@@ -17,6 +17,7 @@ Grab a ready-made package from [Releases](https://github.com/imyihu/localsend-si
 |---|---|---|
 | Windows | `localsend-simple-windows-portable.zip` | Portable archive — unzip and double-click `localsend-simple.exe` |
 | Android | `localsend-simple-arm64.apk` | arm64-v8a only, white plate + teal disc launcher icon |
+| Android (coexisting) | `localsend-simple-arm64-coexist.apk` | Package name carries a `.s` suffix: `org.localsend.localsend_app.s`, launcher name shows **LocalSend S**. **Different package name, so it installs side by side with the original / older build on the same phone** (UI, features and protocol are identical) |
 
 ## Screenshots
 
@@ -89,6 +90,8 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 ```
 
 Output is about 42.8 MB (arm64-v8a only, obfuscated, resources compressed).
+
+To build a variant that **coexists** with the official / older app, add the line `pkgSuffix=.s` to `app/android/gradle.properties` (or pass `-PpkgSuffix=.s` to Gradle) and build again: the package becomes `org.localsend.localsend_app.s` with the launcher label `LocalSend S`, and every `applicationId`-derived provider authority follows automatically, so both apps install side by side. Remove the line to get the original package id back.
 
 > The repo does not contain signing keys (`*.jks` / `key.properties`). To sign builds locally, drop a keystore and a `key.properties` into `app/android/`, or just run with `--debug`.
 

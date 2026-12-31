@@ -22,6 +22,9 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+// 可选包名后缀：用于与官方/旧版同机共存（Org gradle property 或 -PpkgSuffix=.s）
+def pkgSuffix = project.findProperty('pkgSuffix') ?: ''
+
 android {
     namespace "org.localsend.localsend_app"
     compileSdkVersion 36
@@ -41,7 +44,8 @@ android {
     }
 
     defaultConfig {
-        applicationId "org.localsend.localsend_app"
+        applicationId "org.localsend.localsend_app$pkgSuffix"
+        resValue "string", "app_name", pkgSuffix ? "LocalSend S" : "LocalSend"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-build-configuration.
         minSdkVersion flutter.minSdkVersion
