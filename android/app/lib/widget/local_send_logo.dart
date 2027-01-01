@@ -29,7 +29,7 @@ class LocalSendLogo extends StatelessWidget {
           logo,
           const SizedBox(height: 8),
           Text(
-            'LocalSend',
+            'LocalSend S',
             style: TextStyle(fontSize: size * 0.30, fontWeight: FontWeight.w600, letterSpacing: 0.2),
             textAlign: TextAlign.center,
           ),

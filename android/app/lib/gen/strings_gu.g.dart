@@ -521,7 +521,7 @@ class _Translations$aboutPage$gu extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'લોકલસેન્ડ વિશે';
+  String get title => 'લોકલસેન્ડ વિશે S';
   @override
   List<String> get description => [
     'લોકલસેન્ડ એક મફત, ઓપન-સોર્સ એપ છે જે તમને તમારા સ્થાનિક નેટવર્ક પર નજીકના ઉપકરણો સાથે સુરક્ષિત રીતે ફાઈલો અને સંદેશાઓ શેર કરવાની મંજૂરી આપે છે અને તે માટે ઈન્ટરનેટ કનેક્શનની જરૂર નથી.',

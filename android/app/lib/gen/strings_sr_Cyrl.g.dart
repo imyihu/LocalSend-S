@@ -522,7 +522,7 @@ class _Translations$aboutPage$sr_Cyrl extends Translations$aboutPage$sr {
 
   // Translations
   @override
-  String get title => 'О LocalSend-у';
+  String get title => 'О LocalSend-у S';
   @override
   List<String> get description => [
     'LocalSend је бесплатна апликација отвореног кода која вам омогућава да безбедно делите фајлове и поруке са уређајима у близини преко ваше локалне мреже, без потребе за интернет везом.',

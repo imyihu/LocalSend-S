@@ -519,7 +519,7 @@ class _Translations$aboutPage$et extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Rakenduse teave: LocalSend';
+  String get title => 'Rakenduse teave: LocalSend S';
   @override
   List<String> get description => [
     'LocalSend põhineb avatud lähtekoodil, on kõikide jaoks vaba ning tasuta kasutatav. Rakenduse eesmärgiks on võimaldada failide ja tekstide jagamist kohtvõrgus asuvate arvutite vahel nii, et välist internetiühendust pole vaja kasutada.',

@@ -8,7 +8,9 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/device_name.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/dynamic_colors.dart';
@@ -35,6 +37,16 @@ Future<void> main(List<String> args) async {
     );
     return;
   }
+
+  // 默认设备名按机型命名（“厂商 型号”）；用户自己改过的名字不动
+  try {
+    if (!container.read(persistenceProvider).hasAlias()) {
+      final modelName = await deviceModelAlias();
+      if (modelName != null && modelName.isNotEmpty) {
+        await container.notifier(settingsProvider).setAlias(modelName);
+      }
+    }
+  } catch (_) {}
 
   runApp(
     RefenaScope.withContainer(

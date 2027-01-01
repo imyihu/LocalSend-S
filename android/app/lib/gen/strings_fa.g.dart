@@ -521,7 +521,7 @@ class _Translations$aboutPage$fa extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'درباره لوکال‌سند';
+  String get title => 'درباره لوکال‌سند S';
   @override
   List<String> get description => [
     'لوکال‌سند یک برنامه رایگان و متن‌باز است که به شما امکان می‌دهد فایل‌ها و پیام‌ها را به‌طور امن با دستگاه‌های اطراف از طریق شبکه محلی و بدون نیاز به اینترنت به اشتراک بگذارید.',

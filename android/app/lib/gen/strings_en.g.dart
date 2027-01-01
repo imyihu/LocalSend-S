@@ -597,7 +597,7 @@ class Translations$aboutPage$en {
   // Translations
 
   /// en: 'About LocalSend'
-  String get title => 'About LocalSend';
+  String get title => 'About LocalSend S';
 
   List<String> get description => [
     'LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',

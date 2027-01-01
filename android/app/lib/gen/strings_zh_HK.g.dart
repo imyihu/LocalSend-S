@@ -518,7 +518,7 @@ class Translations$aboutPage$zh_HK extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => '關於 LocalSend';
+  String get title => '關於 LocalSend S';
   @override
   List<String> get description => [
     'LocalSend 係一款免費嘅開源應用程式，佢可以透過區域網絡幫你安全噉將檔案同訊息分享畀附近嘅裝置，全程無需互聯網連線。',

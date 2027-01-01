@@ -523,7 +523,7 @@ class _Translations$aboutPage$ga extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Maidir le LocalSend';
+  String get title => 'Maidir le LocalSend S';
   @override
   List<String> get description => [
     'Is aip foinse oscailte saor in aisce é LocalSend a ligeann duit comhaid agus teachtaireachtaí a roinnt go slán le gléasanna in aice láimhe thar do líonra áitiúil gan nasc idirlín a bheith ag teastáil.',

@@ -521,7 +521,7 @@ class _Translations$aboutPage$hi extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'LocalSend के बारे में';
+  String get title => 'LocalSend के बारे में S';
   @override
   List<String> get description => [
     'LocalSend एक मुफ्त, ओपन-सोर्स ऐप है जो आपको अपने स्थानीय नेटवर्क पर पास के डिवाइसों के साथ इंटरनेट कनेक्शन की आवश्यकता के बिना सुरक्षित रूप से फाइलें और संदेश साझा करने की अनुमति देता है।',

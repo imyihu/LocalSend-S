@@ -519,7 +519,7 @@ class _Translations$aboutPage$uz extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'LocalSend haqida';
+  String get title => 'LocalSend haqida S';
   @override
   List<String> get description => [
     'LocalSend — bu bepul, ochiq manbali ilova boʻlib, u internet ulanishisiz mahalliy tarmoq orqali yaqin atrofdagi qurilmalar bilan fayllar va xabarlarni xavfsiz ulashish imkonini beradi.',

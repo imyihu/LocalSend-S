@@ -280,6 +280,11 @@ class PersistenceService {
     return _prefs.getString(_showToken)!;
   }
 
+  /// 用户（或首次启动的机型命名）有没有写过设备名
+  bool hasAlias() {
+    return _prefs.containsKey(_aliasKey);
+  }
+
   String getAlias() {
     return _prefs.getString(_aliasKey) ?? generateRandomAlias();
   }
