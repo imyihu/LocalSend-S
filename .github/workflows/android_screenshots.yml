@@ -1,0 +1,66 @@
+name: Android screenshots (emulator)
+
+on:
+  workflow_dispatch:
+
+env:
+  APK_URL: https://github.com/imyihu/LocalSend-S/releases/download/v1.0.7/localsend-s-arm64.apk
+
+jobs:
+  android_shots:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Download arm64 APK
+        run: |
+          set -eux
+          curl -L --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/localsend-s.apk" "$APK_URL"
+          ls -lh "$RUNNER_TEMP/localsend-s.apk"
+
+      - name: Boot emulator, install app, take screenshots
+        id: shots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -eux
+            adb install -r -t "$RUNNER_TEMP/localsend-s.apk"
+            adb shell pm list packages | grep -i localsend || true
+            PKG=$(adb shell pm list packages | grep -i "org.localsend.localsend_app" | head -1 | sed 's/package://' | tr -d '\r')
+            echo "package: $PKG"
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 || true
+            sleep 12
+            SIZE=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $NF}')
+            W=$(echo "$SIZE" | cut -dx -f1)
+            H=$(echo "$SIZE" | cut -dx -f2)
+            echo "screen: ${W}x${H}"
+            Y=$((H - H*7/100))
+            X1=$((W / 6))
+            X2=$((W / 2))
+            X3=$((W * 5 / 6))
+            shot () {
+              sleep 2
+              adb exec-out screencap -p > "$RUNNER_TEMP/$1"
+              ls -lh "$RUNNER_TEMP/$1"
+            }
+            adb shell input tap $X1 $Y
+            shot android-receive.png
+            adb shell input tap $X2 $Y
+            shot android-send.png
+            adb shell input tap $X3 $Y
+            shot android-settings.png
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: shot-android
+          path: |
+            ${{ runner.temp }}/android-receive.png
+            ${{ runner.temp }}/android-send.png
+            ${{ runner.temp }}/android-settings.png
+          if-no-files-found: warn
