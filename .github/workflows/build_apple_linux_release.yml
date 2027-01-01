@@ -7,6 +7,10 @@ on:
         description: "同时截三端运行截图"
         type: boolean
         default: true
+      build_linux:
+        description: "同时构建 Linux 包"
+        type: boolean
+        default: true
 
 env:
   FLUTTER_VERSION: "3.41.9"
@@ -14,7 +18,7 @@ env:
 
 jobs:
   ios:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -83,7 +87,7 @@ jobs:
           if-no-files-found: warn
 
   macos_arm:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -131,7 +135,7 @@ jobs:
           if-no-files-found: warn
 
   macos_intel:
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -163,6 +167,7 @@ jobs:
           path: localsend-s-macos-x64.zip
 
   linux:
+    if: ${{ inputs.build_linux }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
