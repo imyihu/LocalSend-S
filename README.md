@@ -18,6 +18,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 - **文字也能直接发**：两端发送框底部都有「粘贴剪贴板并发送」，Windows 框里右键同样能粘贴；从别的程序里选中的文字可以直接拖进框里（入待发送）或拖到设备卡上（立即发送），对方收到的是一份 txt
 - **剪贴板里的截图也能发**：截完图直接点「粘贴剪贴板并发送」，两端都会把截图存成 png 放进待发送；剪贴板里是复制的文件时同样照发（读取顺序：截图 → 文件 → 文本）
 - **托盘「选择文件并发送」**：Windows 托盘右键第一项就能选文件，已点选设备的话选完立刻发出
+- **托盘「粘贴剪切板并发送」**：托盘右键也能直接把剪贴板里的截图 / 文件 / 文本拉进待发送，不用先打开窗口
 - **长按桌面图标 →「发送文件」**：安卓桌面长按 App 图标会出现这个快捷方式，点它直接进发送页
 - **一套简约视觉**：白底卡片、细线描边、值右对齐、底部标签栏、自绘标题栏，深色模式同样收敛
 - **白底圆形启动图标**：底色画进自适应图标前景层，避免部分 ROM 把白底洗掉、只剩一块圆盘
@@ -38,7 +39,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 - Windows 的拖放框文案是「把要发送的文件或文本拖到这里或选择」，拖进框里松手也能直接入队；手机上没法拖，所以安卓只写「选择文件」
 - 文字有三条路子：框底部「粘贴剪贴板并发送」按钮、框内右键「粘贴剪贴板并发送」、把选中的文字拖进框里（入待发送）或拖到设备卡上（立即发送）
 - 剪贴板里是截图或复制的文件时，「粘贴剪贴板并发送」两端都照发：读取顺序是 截图 → 文件 → 文本，截图自动存成 png 进待发送，桌面端剪贴板为空时按钮与菜单项自动置灰
-- Windows 端托盘图标右键还多一条 **「选择文件并发送」**：选完文件会拉起窗口，若已经点选过设备就直接开始传输，否则先放进待发送列表等你点设备
+- Windows 端托盘图标右键还多两条：**「选择文件并发送」**（选完文件会拉起窗口，已点选设备就直接开始传输，否则先放进待发送）和 **「粘贴剪切板并发送」**（剪贴板是截图 / 文件 / 文本都能直接入队）
 
 ## 下载（免编译）
 
@@ -47,7 +48,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 | 平台 | 文件 | 说明 |
 |---|---|---|
 | Windows | `localsend-simple-windows-portable.zip` | 便携压缩包，解压后双击 `localsend-simple.exe` 即用 |
-| Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，白底青盘启动图标 |
+| Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，约 19.8 MB，白底青盘启动图标 |
 | Android（共存版） | `localsend-simple-arm64-coexist.apk` | 包名带 `.s` 后缀：`org.localsend.localsend_app.s`，桌面名字显示 **LocalSend S**。**包名不同，可与原版/旧版同时装在同一台手机上**（其余界面、功能、协议完全一致） |
 
 ## 截图
@@ -118,7 +119,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
     --obfuscate --split-debug-info=..\symbols
 ```
 
-产物约 42.8 MB（仅 arm64-v8a，混淆 + 资源压缩）。
+产物约 19.8 MB（仅 arm64-v8a，混淆 + 原生库压缩存放）。
 
 需要一份能和官方版/旧版**同机共存**的包时，在 `app/android/gradle.properties` 里加一行 `pkgSuffix=.s`（或给 Gradle 传 `-PpkgSuffix=.s`）再构建，得到的包名是 `org.localsend.localsend_app.s`、桌面名字为 `LocalSend S`；`applicationId` 与各 provider 的 authorities 会自动跟着变，装在同一台手机上不会冲突。删掉这一行就回到原包名。
 

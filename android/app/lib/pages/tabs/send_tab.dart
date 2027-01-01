@@ -91,25 +91,26 @@ class SendTab extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 14),
-                      SimplePrimaryButton(
-                        label: t.sendTab.title,
-                        icon: Icons.send,
-                        onTap: () async => ref.global.dispatchAsync(
-                          PickFileAction(option: FilePickerOption.file, context: context),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SimpleGhostButton(
-                        label: '粘贴剪贴板并发送',
-                        onTap: () async => ref.global.dispatchAsync(
-                          PickFileAction(option: FilePickerOption.clipboard, context: context),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        '剪贴板里有文字时，点上面这项直接发出去',
-                        style: SimpleText.rowDesc.copyWith(fontSize: 11),
-                        textAlign: TextAlign.center,
+                      // 与桌面端一致：发送 + 粘贴剪贴板并发送 并排同一行
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SimplePrimaryButton(
+                            label: t.sendTab.title,
+                            icon: Icons.send,
+                            onTap: () async => ref.global.dispatchAsync(
+                              PickFileAction(option: FilePickerOption.file, context: context),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SimpleGhostButton(
+                            label: '粘贴剪贴板并发送',
+                            maxLabelWidth: 132,
+                            onTap: () async => ref.global.dispatchAsync(
+                              PickFileAction(option: FilePickerOption.clipboard, context: context),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

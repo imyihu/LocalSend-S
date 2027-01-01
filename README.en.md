@@ -17,7 +17,7 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 - **Drag onto a device card to send**: drop files straight onto a nearby device card and the transfer starts — no picking files first, no send button, no confirm dialog
 - **Send text directly**: both apps have a "Paste clipboard and send" entry under the send area, and on Windows the area's right-click menu offers it too; you can also drag selected text from another app into the area (queued) or onto a device card (sent immediately). The receiver gets it as a txt file
 - **Clipboard screenshots send too**: take a screenshot, hit "Paste clipboard and send" and both apps queue it as a png; copied files on the clipboard work the same way (order: screenshot → files → text)
-- **Tray "Pick files and send"** (Windows): the first item on the tray menu picks files, and if a device is already selected it sends immediately
+- **Tray "Pick files and send" / "Paste clipboard and send"** (Windows): the tray menu can pick files, or pull the clipboard (screenshot / files / text) straight into the queue; if a device is already selected it sends immediately
 - **Long-press the launcher icon → "Send files"**: an Android launcher shortcut that opens the app right on the Send page
 - **One minimal visual language**: white cards, hairline borders, right-aligned values, bottom tab bar, custom-drawn title bar — dark mode included
 - **White circular launcher icon**: the white plate is painted into the adaptive foreground layer so ROMs can't wash it out
@@ -32,7 +32,7 @@ The Android app used to offer six entries (Files / Media / Clipboard / Text / Fo
 - On Windows the drop area reads "Drag the files or text you want to send here, or click to choose" and dropping files onto it queues them too; phones can't be dragged into, so Android just says "Choose files"
 - Text has three routes: the "Paste clipboard and send" button under the drop area, the same item in the area's right-click menu, and dragging selected text into the area (queued) or onto a device card (sent immediately)
 - A screenshot or copied files on the clipboard go through the same button on both platforms: the clipboard is read as screenshot → files → text, screenshots are queued as png, and on Windows the button plus menu item grey out when the clipboard is empty
-- On Windows the tray icon menu also gained **"Pick files and send"**: pick your files, the window comes up, and if a device is already selected the transfer starts right away — otherwise the files wait in the queue for you to pick a device
+- On Windows the tray icon menu also gained two items: **"Pick files and send"** (pick your files, the window comes up, and if a device is already selected the transfer starts right away — otherwise the files wait in the queue) and **"Paste clipboard and send"** (screenshot / files / text on the clipboard all go straight into the queue)
 
 ## Download (prebuilt) from [Releases](https://github.com/imyihu/localsend-simple/releases/latest):
 
@@ -112,7 +112,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
     --obfuscate --split-debug-info=..\symbols
 ```
 
-Output is about 42.8 MB (arm64-v8a only, obfuscated, resources compressed).
+Output is about 19.8 MB (arm64-v8a only, obfuscated, native libraries stored compressed).
 
 To build a variant that **coexists** with the official / older app, add the line `pkgSuffix=.s` to `app/android/gradle.properties` (or pass `-PpkgSuffix=.s` to Gradle) and build again: the package becomes `org.localsend.localsend_app.s` with the launcher label `LocalSend S`, and every `applicationId`-derived provider authority follows automatically, so both apps install side by side. Remove the line to get the original package id back.
 

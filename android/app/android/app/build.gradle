@@ -78,6 +78,13 @@ android {
         }
     }
 
+    // 原生库在包里压缩存放：APK 体积约 42.8MB → 约 20MB（安装时由系统解压）
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     // Required by F-Droid
     dependenciesInfo {
         // Disables dependency metadata when building APKs.

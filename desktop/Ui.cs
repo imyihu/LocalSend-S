@@ -985,6 +985,14 @@ namespace LSApple
             else Toast("文件已加入待发送，点选设备后按发送");
         }
 
+        // 托盘「粘贴剪贴板并发送」：先把主界面叫出来，再把剪贴板（截图/文件/文本）入队
+        void TrayPasteClipboard()
+        {
+            ShowMain();
+            ShowPage(0);
+            PasteClipboardAndSend();
+        }
+
         void DoSend()
         {
             List<Peer> targets = new List<Peer>();
@@ -1596,6 +1604,15 @@ namespace LSApple
                 _tray.Text = "LocalSend";
                 Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
                 menu.Items.Add("选择文件并发送", null, delegate { TrayPickAndSend(); });
+                Forms.ToolStripMenuItem trayPaste = new Forms.ToolStripMenuItem("粘贴剪切板并发送");
+                trayPaste.Click += delegate { TrayPasteClipboard(); };
+                menu.Items.Add(trayPaste);
+                menu.Opening += delegate
+                {
+                    bool has = HasClipboardContent();
+                    trayPaste.Enabled = has;
+                    trayPaste.Text = has ? "粘贴剪切板并发送" : "粘贴剪切板并发送（剪贴板为空）";
+                };
                 menu.Items.Add("显示主界面", null, delegate { ShowMain(); });
                 menu.Items.Add("退出", null, delegate
                 {
