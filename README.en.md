@@ -9,9 +9,30 @@ desktop/   Windows: C# + WPF shell (aligned with the LocalSend v2 protocol)
 android/   Android: localsend 1.19.2 project (Flutter + Rust), front-end restyled + new icon
 ```
 
-## Download (prebuilt)
+## What is different from the original
 
-Grab a ready-made package from [Releases](https://github.com/imyihu/localsend-simple/releases/latest):
+The protocol, transport and encryption are unchanged — it still talks to the official LocalSend clients. These are the extras this build adds:
+
+- **One Send button, not one entry per type**: the original Android app needs six entries (Files / Media / Clipboard / Text / Folder / Apps); here a single **Send** takes any number of files of any type and detects what they are
+- **Drag onto a device card to send**: drop files straight onto a nearby device card and the transfer starts — no picking files first, no send button, no confirm dialog
+- **Send text directly**: the drop area has a "Paste clipboard and send" button and a matching right-click item; you can also drag selected text from another app into the area (queued) or onto a device card (sent immediately). The receiver gets it as a txt file
+- **Tray "Pick files and send"** (Windows): the first item on the tray menu picks files, and if a device is already selected it sends immediately
+- **Long-press the launcher icon → "Send files"**: an Android launcher shortcut that opens the app right on the Send page
+- **One minimal visual language**: white cards, hairline borders, right-aligned values, bottom tab bar, custom-drawn title bar — dark mode included
+- **White circular launcher icon**: the white plate is painted into the adaptive foreground layer so ROMs can't wash it out
+- **Truly portable** (Windows): settings, alias and history live next to the executable, so copying the folder migrates everything
+
+## One Send button instead of one entry per file type
+
+The Android app used to offer six entries (Files / Media / Clipboard / Text / Folder / Apps) and Windows three buttons (Pick files / Pick folder / Send text), so you had to decide what kind of thing you were sending before you could even pick it. Both are now a single **Send** button:
+
+- Tap **Send** → the system file picker opens and you can multi-select anything
+- The file type is detected automatically from extension / MIME (image, video, audio, text, generic) — you never declare it
+- On Windows the drop area reads "Drag the files you want to send here, or click to choose" and dropping files onto it queues them too; phones can't be dragged into, so Android just says "Choose files"
+- Text has three routes: the "Paste clipboard and send" button under the drop area, the same item in the area's right-click menu, and dragging selected text into the area (queued) or onto a device card (sent immediately)
+- On Windows the tray icon menu also gained **"Pick files and send"**: pick your files, the window comes up, and if a device is already selected the transfer starts right away — otherwise the files wait in the queue for you to pick a device
+
+## Download (prebuilt) from [Releases](https://github.com/imyihu/localsend-simple/releases/latest):
 
 | Platform | File | Notes |
 |---|---|---|
@@ -101,8 +122,9 @@ To build a variant that **coexists** with the official / older app, add the line
 |---|---|
 | `app/lib/widget/simple/simple_ui.dart` | The simple design system: `SimpleColors` / `SimpleText` / `SimpleCard` / `SimpleRow` / `SimpleSwitch` / `SimpleCheck` / `SimpleValueMarker` etc. |
 | `app/lib/widget/simple/simple_tab_icon.dart` | The three bottom tab icons (hand-drawn line art on a 24 viewport, one optical grid, one stroke weight) |
-| `app/lib/pages/tabs/*`, `app/lib/pages/home_page.dart` | Send / Receive / Settings / History pages rebuilt to match the desktop layout |
+| `app/lib/pages/tabs/*`, `app/lib/pages/home_page.dart` | Send / Receive / Settings / History pages rebuilt to match the desktop layout; the empty Send page is now one **Send** button + "Choose files" |
 | `app/android/app/src/main/res/mipmap-*` | Launcher icon: white plate + teal disc + white arrow |
+| `app/android/app/src/main/kotlin/.../MainActivity.kt`, `app/android/app/build.gradle` | Launcher long-press "Send files" shortcut: `shortcuts.xml` is generated at build time from `applicationId`, and both cold start and re-entry from the background land on the Send page |
 
 ### Launcher icon (the white-background trap)
 

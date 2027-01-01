@@ -16,7 +16,6 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
-import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/send_mode_help_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
@@ -87,30 +86,17 @@ class SendTab extends StatelessWidget {
                       const Icon(Icons.note_add_outlined, size: 26, color: Color(0xFFB2B2B7)),
                       const SizedBox(height: 10),
                       Text(
-                        '把要发送的文件加到这里',
+                        '选择文件',
                         style: SimpleText.rowDesc.copyWith(fontSize: 12.5),
+                        textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 14),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final buttonWidth = (constraints.maxWidth - 16) / 3;
-                          return Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: pickerOptions.map((option) {
-                              return SizedBox(
-                                width: buttonWidth,
-                                child: SimpleGhostButton(
-                                  label: option.label,
-                                  onTap: () async => ref.global.dispatchAsync(
-                                    PickFileAction(option: option, context: context),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          );
-                        },
+                      SimplePrimaryButton(
+                        label: t.sendTab.title,
+                        icon: Icons.send,
+                        onTap: () async => ref.global.dispatchAsync(
+                          PickFileAction(option: FilePickerOption.file, context: context),
+                        ),
                       ),
                     ],
                   ),
@@ -165,15 +151,9 @@ class SendTab extends StatelessWidget {
                           SimplePrimaryButton(
                             label: t.general.add,
                             icon: Icons.add,
-                            onTap: () async {
-                              if (pickerOptions.length == 1) {
-                                await ref.global.dispatchAsync(
-                                  PickFileAction(option: pickerOptions.first, context: context),
-                                );
-                                return;
-                              }
-                              await AddFileDialog.open(context: context, options: pickerOptions);
-                            },
+                            onTap: () async => ref.global.dispatchAsync(
+                              PickFileAction(option: FilePickerOption.file, context: context),
+                            ),
                           ),
                         ],
                       ),

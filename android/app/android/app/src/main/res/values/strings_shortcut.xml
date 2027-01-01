@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 长按桌面图标弹出的快捷方式名称 -->
+    <string name="shortcut_send_file">发送文件</string>
+</resources>

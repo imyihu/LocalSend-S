@@ -91,6 +91,45 @@ flutter {
     source '../..'
 }
 
+// 长按桌面图标弹出的「发送文件」快捷方式：targetPackage 必须跟 applicationId 走，
+// 共存版包名是 org.localsend.localsend_app.s，所以这份资源在构建时生成。
+def shortcutResDir = layout.buildDirectory.dir("generated/shortcut_res").get().asFile
+
+android {
+    sourceSets {
+        main.res.srcDirs += shortcutResDir
+    }
+}
+
+tasks.register("generateShortcutXml") {
+    doLast {
+        def appId = "org.localsend.localsend_app${pkgSuffix}"
+        def xmlDir = new File(shortcutResDir, "xml")
+        xmlDir.mkdirs()
+        def content = """<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="send_file"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_send_file"
+        android:shortcutLongLabel="@string/shortcut_send_file">
+        <intent
+            android:action="org.localsend.localsend_app.SHORTCUT_SEND"
+            android:targetPackage="${appId}"
+            android:targetClass="org.localsend.localsend_app.MainActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>
+"""
+        new File(xmlDir, "shortcuts.xml").setText(content, "UTF-8")
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn("generateShortcutXml")
+}
+
 // To comply with F-Droid version code schema
 // https://github.com/localsend/localsend/issues/1534
 ext.abiCodes = ["x86_64": 1, "armeabi-v7a": 2, "arm64-v8a": 3]

@@ -457,25 +457,22 @@
                 <Grid>
                   <StackPanel Margin="0,0,124,0">
                     <TextBlock Text="发送" Style="{StaticResource H1}"/>
-                    <TextBlock x:Name="SendSub" Text="拖入文件后点选设备，也可直接拖到下方设备卡上立即发送" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SendSub" Text="选择或拖入文件后点选设备，也可直接拖到下方设备卡上立即发送" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                   </StackPanel>
-                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock x:Name="SendSummary" Text="" FontSize="11.5" Foreground="#86868B" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <Button x:Name="BtnSend" Style="{StaticResource Primary}" Content="发送" IsEnabled="False"/>
-                  </StackPanel>
+                  <TextBlock x:Name="SendSummary" Text="" FontSize="11.5" Foreground="#86868B" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
 
-                <!-- 拖放区 -->
+                <!-- 拖放区：六类入口合并成一个发送按钮 -->
                 <Border x:Name="DropCard" Margin="0,16,0,12" CornerRadius="12" Background="#FAFAFB"
-                        BorderBrush="#E4E4E9" BorderThickness="1" Padding="20,18,20,18">
+                        BorderBrush="#E4E4E9" BorderThickness="1" Padding="20,16,20,18">
                   <StackPanel>
                     <TextBlock Text="&#xE8E5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="24" Foreground="#C3C3C8" HorizontalAlignment="Center"/>
-                    <TextBlock Text="把文件或文件夹拖到这里" HorizontalAlignment="Center" FontSize="12.5" Foreground="#6E6E73" Margin="0,9,0,0"/>
-                    <WrapPanel HorizontalAlignment="Center" Margin="0,13,0,0">
-                      <Button x:Name="BtnPickFiles" Style="{StaticResource Soft}" Content="选择文件" Margin="4,3,4,3"/>
-                      <Button x:Name="BtnPickFolder" Style="{StaticResource Soft}" Content="选择文件夹" Margin="4,3,4,3"/>
-                      <Button x:Name="BtnSendText" Style="{StaticResource Soft}" Content="发送文本" Margin="4,3,4,3"/>
-                    </WrapPanel>
+                    <TextBlock Text="把要发送的文件拖到这里或选择" HorizontalAlignment="Center" FontSize="12.5" Foreground="#6E6E73" Margin="0,9,0,0"/>
+                    <Button x:Name="BtnSend" Style="{StaticResource Primary}" Content="发送" Margin="0,13,0,0"
+                            HorizontalAlignment="Center" MinWidth="112" Padding="22,8,22,8"/>
+                    <Button x:Name="BtnPasteClip" Style="{StaticResource Soft}" Content="粘贴剪贴板并发送" Margin="0,10,0,0"
+                            HorizontalAlignment="Center" MinWidth="132"/>
+                    <TextBlock Text="文字也能发：右键粘贴剪贴板文本，或把选中的文字直接拖进来" HorizontalAlignment="Center" FontSize="11" Foreground="#A1A1A6" Margin="0,10,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
                   </StackPanel>
                 </Border>
 

@@ -31,6 +31,9 @@ private const val REQUEST_CODE_PICK_DIRECTORY_PATH = 2
 private const val REQUEST_CODE_PICK_FILE = 3
 private const val REQUEST_CODE_LOCAL_NETWORK = 4
 
+/// 长按桌面图标 →「发送文件」快捷方式使用的 action（见构建时生成的 res/xml/shortcuts.xml）
+private const val ACTION_SHORTCUT_SEND = "org.localsend.localsend_app.SHORTCUT_SEND"
+
 // Not available as a constant in compileSdk 36.
 private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 private const val API_LEVEL_ANDROID_17 = 37
@@ -47,12 +50,27 @@ class MainActivity : FlutterActivity() {
     private val pendingShareIntents = mutableListOf<Intent>()
     private var shareIntentReady = false
 
+    private var channel: MethodChannel? = null
+    private var launchShortcutConsumed = false
+
     override fun onNewIntent(intent: Intent) {
+        if (intent.action == ACTION_SHORTCUT_SEND) {
+            // 应用已在后台时，从快捷方式进来同样要切到发送页
+            channel?.invokeMethod("shortcutSendFile", null)
+            return
+        }
         if (!shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
             pendingShareIntents.add(intent)
             return
         }
         super.onNewIntent(intent)
+    }
+
+    /// 冷启动时由 Dart 调用一次，取出「发送文件」快捷方式参数（取完即失效）。
+    private fun takeLaunchShortcut(): String? {
+        if (launchShortcutConsumed) return null
+        launchShortcutConsumed = true
+        return if (intent?.action == ACTION_SHORTCUT_SEND) "sendFile" else null
     }
 
     private fun onShareIntentReady() {
@@ -78,10 +96,12 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(
+        val methodChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
-        ).setMethodCallHandler { call, result ->
+        )
+        channel = methodChannel
+        methodChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "pickDirectory" -> {
                     pendingResult = result
@@ -121,6 +141,10 @@ class MainActivity : FlutterActivity() {
                 "shareIntentReady" -> {
                     onShareIntentReady()
                     result.success(null)
+                }
+
+                "getLaunchShortcut" -> {
+                    result.success(takeLaunchShortcut())
                 }
 
                 "isAnimationsEnabled" -> {

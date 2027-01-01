@@ -280,6 +280,21 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
 
   bool hasInitialShare = false;
 
+  // 长按桌面图标弹出的「发送文件」快捷方式：直接把 App 停在发送页
+  if (checkPlatform([TargetPlatform.android])) {
+    void onSendFileShortcut() {
+      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+    }
+
+    listenLaunchShortcutAndroid(onSendFileShortcut);
+    if (appStart) {
+      final launchShortcut = await getLaunchShortcutAndroid();
+      if (launchShortcut == 'sendFile') {
+        onSendFileShortcut();
+      }
+    }
+  }
+
   if (checkPlatformCanReceiveShareIntent()) {
     final shareHandler = ShareHandlerPlatform.instance;
 

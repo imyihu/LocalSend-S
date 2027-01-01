@@ -88,6 +88,26 @@ Future<void> openGallery() async {
   await _methodChannel.invokeMethod('openGallery');
 }
 
+/// 冷启动是否由桌面图标长按的「发送文件」快捷方式拉起。返回 'sendFile' 或 null。
+Future<String?> getLaunchShortcutAndroid() async {
+  try {
+    return await _methodChannel.invokeMethod<String>('getLaunchShortcut');
+  } catch (e) {
+    _logger.warning('Could not read launch shortcut', e);
+    return null;
+  }
+}
+
+/// 应用已在后台时，用户从「发送文件」快捷方式再次进入的回调。
+void listenLaunchShortcutAndroid(void Function() onSendFile) {
+  _methodChannel.setMethodCallHandler((call) async {
+    if (call.method == 'shortcutSendFile') {
+      onSendFile();
+    }
+    return null;
+  });
+}
+
 @MappableClass()
 class PickDirectoryResult with PickDirectoryResultMappable {
   final String directoryUri;

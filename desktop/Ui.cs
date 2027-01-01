@@ -137,8 +137,8 @@ namespace LSApple
         RadioButton _navSend, _navReceive, _navHistory, _navSettings;
         TextBlock _meAlias, _meAddr;
         Grid _pageSend, _pageReceive, _pageHistory, _pageSettings;
-        TextBlock _sendSub, _sendSummary; Button _btnSend;
-        Border _dropCard; Button _btnPickFiles, _btnPickFolder, _btnSendText;
+        TextBlock _sendSub, _sendSummary; Button _btnSend, _btnPasteClip;
+        Border _dropCard;
         Border _filesCard; TextBlock _filesTitle; Button _btnClearFiles; ItemsControl _fileList;
         TextBlock _scanHint; Button _btnManual; Border _deviceEmpty; ItemsControl _deviceList;
         Border _sendProgressCard; ItemsControl _sendProgressList;
@@ -275,10 +275,8 @@ namespace LSApple
             _sendSub = El<TextBlock>("SendSub");
             _sendSummary = El<TextBlock>("SendSummary");
             _btnSend = El<Button>("BtnSend");
+            _btnPasteClip = El<Button>("BtnPasteClip");
             _dropCard = El<Border>("DropCard");
-            _btnPickFiles = El<Button>("BtnPickFiles");
-            _btnPickFolder = El<Button>("BtnPickFolder");
-            _btnSendText = El<Button>("BtnSendText");
             _filesCard = El<Border>("FilesCard");
             _filesTitle = El<TextBlock>("FilesTitle");
             _btnClearFiles = El<Button>("BtnClearFiles");
@@ -433,10 +431,28 @@ namespace LSApple
             _win.Drop += DropHandler;
         }
 
+        // 拖进来的纯文本（从别的程序里拖一段选中文字过来）
+        static string GetDraggedText(IDataObject data)
+        {
+            if (data == null) return null;
+            string[] formats = new string[] { DataFormats.UnicodeText, DataFormats.Text, "Text" };
+            foreach (string f in formats)
+            {
+                try
+                {
+                    if (!data.GetDataPresent(f)) continue;
+                    string s = data.GetData(f) as string;
+                    if (!string.IsNullOrEmpty(s) && s.Trim().Length > 0) return s;
+                }
+                catch { }
+            }
+            return null;
+        }
+
         void DragOverHandler(object sender, DragEventArgs e)
         {
             ClearDropTargets();
-            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            if (e.Data.GetDataPresent(DataFormats.FileDrop) || GetDraggedText(e.Data) != null)
             {
                 e.Effects = DragDropEffects.Copy;
                 SetDropHighlight(true);
@@ -450,8 +466,17 @@ namespace LSApple
             SetDropHighlight(false);
             ClearDropTargets();
             string[] arr = e.Data.GetData(DataFormats.FileDrop) as string[];
-            if (arr == null || arr.Length == 0) return;
-            AddPaths(arr);
+            if (arr != null && arr.Length > 0)
+            {
+                AddPaths(arr);
+                return;
+            }
+            string text = GetDraggedText(e.Data);
+            if (text == null) return;
+            string path = TextToFile(text);
+            if (path == null) return;
+            AddPaths(new string[] { path });
+            Toast("拖入的文本已加入待发送");
         }
 
         void SetDropHighlight(bool on)
@@ -577,29 +602,85 @@ namespace LSApple
             _sendProgressList.ItemsSource = _outgoing;
             _recvProgressList.ItemsSource = _incomingActive;
 
-            _btnPickFiles.Click += delegate
-            {
-                Microsoft.Win32.OpenFileDialog dlg = new Microsoft.Win32.OpenFileDialog();
-                dlg.Multiselect = true;
-                dlg.Title = "选择要发送的文件";
-                if (dlg.ShowDialog(_win) == true) AddPaths(dlg.FileNames);
-            };
-            _btnPickFolder.Click += delegate
-            {
-                Forms.FolderBrowserDialog dlg = new Forms.FolderBrowserDialog();
-                dlg.Description = "选择要发送的文件夹";
-                if (dlg.ShowDialog() == Forms.DialogResult.OK) AddPaths(new string[] { dlg.SelectedPath });
-            };
-            _btnSendText.Click += delegate { PromptSendText(); };
             _btnClearFiles.Click += delegate { _files.Clear(); RefreshState(); };
             _fileList.AddHandler(Button.ClickEvent, new RoutedEventHandler(FileRowClick), true);
             _deviceList.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler(DeviceClick), true);
             _deviceList.AddHandler(UIElement.MouseRightButtonUpEvent, new MouseButtonEventHandler(DeviceRightClick), true);
             _deviceList.AddHandler(UIElement.DragOverEvent, new DragEventHandler(DeviceDragOver), true);
             _deviceList.AddHandler(UIElement.DropEvent, new DragEventHandler(DeviceDrop), true);
-            _btnSend.Click += delegate { DoSend(); };
+            _btnSend.Click += delegate { PickOrSend(); };
+            _btnPasteClip.Click += delegate { PasteClipboardAndSend(); };
             _btnGoReceive.Click += delegate { ShowPage(1); };
             _btnManual.Click += delegate { PromptManualIp(); };
+            SetupSendContextMenu();
+        }
+
+        // 拖放框右键菜单：选择文件 / 剪贴板有文本时「粘贴剪切板并发送」
+        void SetupSendContextMenu()
+        {
+            ContextMenu cm = new ContextMenu();
+            MenuItem pick = new MenuItem { Header = "选择文件…" };
+            pick.Click += delegate { PickFiles(); };
+            MenuItem paste = new MenuItem { Header = "粘贴剪切板并发送" };
+            paste.Click += delegate { PasteClipboardAndSend(); };
+            cm.Items.Add(pick);
+            cm.Items.Add(new Separator());
+            cm.Items.Add(paste);
+            cm.Opened += delegate
+            {
+                bool has = HasClipboardText();
+                paste.IsEnabled = has;
+                paste.Header = has ? "粘贴剪切板并发送" : "粘贴剪切板并发送（剪贴板无文本）";
+            };
+            _dropCard.ContextMenu = cm;
+            _dropCard.MouseRightButtonUp += delegate { cm.IsOpen = true; };
+        }
+
+        static bool HasClipboardText()
+        {
+            try
+            {
+                return System.Windows.Clipboard.ContainsText() && !string.IsNullOrEmpty(System.Windows.Clipboard.GetText().Trim());
+            }
+            catch { return false; }
+        }
+
+        // 剪贴板文本另存成 txt 再走普通发送流程（对方收到一个 txt 文件）
+        string TextToFile(string text)
+        {
+            string name = text.Trim();
+            if (name.Length > 24) name = name.Substring(0, 24);
+            name = Util.SafeName(name.Replace("\r", " ").Replace("\n", " ")) + ".txt";
+            string dir = System.IO.Path.Combine(Paths.DataDir, "text");
+            try { Directory.CreateDirectory(dir); } catch { }
+            string path = System.IO.Path.Combine(dir, name);
+            try
+            {
+                File.WriteAllText(path, text, new UTF8Encoding(true));
+            }
+            catch (Exception ex) { Toast("保存失败：" + ex.Message); return null; }
+            return path;
+        }
+
+        // 按钮 + 右键菜单共用：有已选设备就直接发，否则先入待发送列表
+        void PasteClipboardAndSend()
+        {
+            string text = "";
+            try { if (System.Windows.Clipboard.ContainsText()) text = System.Windows.Clipboard.GetText(); } catch { }
+            if (string.IsNullOrEmpty(text) || text.Trim().Length == 0)
+            {
+                Toast("剪贴板里没有文本");
+                return;
+            }
+            string path = TextToFile(text);
+            if (path == null) return;
+            AddPaths(new string[] { path });
+            if (_selected.Count > 0)
+            {
+                DoSend();
+                return;
+            }
+            Toast("剪贴板文本已加入待发送，点选设备后按发送");
         }
 
         void FileRowClick(object sender, RoutedEventArgs e)
@@ -634,7 +715,7 @@ namespace LSApple
         void DeviceDragOver(object sender, DragEventArgs e)
         {
             DeviceVm vm = DeviceAt(e);
-            if (vm == null || !e.Data.GetDataPresent(DataFormats.FileDrop))
+            if (vm == null || (!e.Data.GetDataPresent(DataFormats.FileDrop) && GetDraggedText(e.Data) == null))
             {
                 ClearDropTargets();
                 return;
@@ -650,11 +731,27 @@ namespace LSApple
             DeviceVm vm = DeviceAt(e);
             if (vm == null) return;
             string[] arr = e.Data.GetData(DataFormats.FileDrop) as string[];
+            string text = (arr == null || arr.Length == 0) ? GetDraggedText(e.Data) : null;
             e.Handled = true;
             ClearDropTargets();
             SetDropHighlight(false);
-            if (arr == null || arr.Length == 0) return;
-            SendDirect(vm, arr);
+            if (arr != null && arr.Length > 0)
+            {
+                SendDirect(vm, arr);
+                return;
+            }
+            if (text != null) SendTextDirect(vm, text);
+        }
+
+        // 拖到设备卡上的纯文本：直接发给这台设备，不进入待发送列表
+        void SendTextDirect(DeviceVm vm, string text)
+        {
+            string path = TextToFile(text);
+            if (path == null) return;
+            List<SendItem> items = ExpandPaths(new string[] { path });
+            if (items.Count == 0) return;
+            _core.SendTo(new List<Peer> { vm.Peer }, items);
+            Toast("已把拖入的文本发送给 " + vm.Peer.Alias);
         }
 
         // 拖放事件里用命中测试拿光标下的控件，再往上找设备卡，比 OriginalSource 可靠
@@ -788,16 +885,48 @@ namespace LSApple
             if (_files.Count == 0)
             {
                 _sendSummary.Text = "";
-                _btnSend.IsEnabled = false;
+                _btnSend.IsEnabled = true;
             }
             else
             {
                 _sendSummary.Text = _files.Count + " 个文件 · " + Util.Human(total) + (nSel > 0 ? " · 已选 " + nSel + " 台设备" : " · 请点选设备");
-                _btnSend.IsEnabled = nSel > 0;
+                _btnSend.IsEnabled = true;
             }
             _deviceEmpty.Visibility = _devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             _scanHint.Text = _devices.Count == 0 ? "正在搜索…" : "自动刷新";
             _scanHint.Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xA6));
+        }
+
+        // 一个按钮走完：没内容时打开选择框，已有内容时直接发送
+        void PickOrSend()
+        {
+            if (_files.Count == 0) PickFiles();
+            else DoSend();
+        }
+
+        // 统一的文件选择入口（任意类型，不按类目细分）
+        void PickFiles()
+        {
+            Microsoft.Win32.OpenFileDialog dlg = new Microsoft.Win32.OpenFileDialog();
+            dlg.Multiselect = true;
+            dlg.Title = "选择要发送的文件";
+            dlg.Filter = "所有文件 (*.*)|*.*";
+            if (dlg.ShowDialog(_win) == true && dlg.FileNames.Length > 0) AddPaths(dlg.FileNames);
+        }
+
+        // 托盘「选择文件并发送」：先把主界面叫出来，选完文件后有已选设备就直接发
+        void TrayPickAndSend()
+        {
+            ShowMain();
+            ShowPage(0);
+            Microsoft.Win32.OpenFileDialog dlg = new Microsoft.Win32.OpenFileDialog();
+            dlg.Multiselect = true;
+            dlg.Title = "选择文件并发送";
+            dlg.Filter = "所有文件 (*.*)|*.*";
+            if (dlg.ShowDialog(_win) != true || dlg.FileNames.Length == 0) return;
+            AddPaths(dlg.FileNames);
+            if (_selected.Count > 0) DoSend();
+            else Toast("文件已加入待发送，点选设备后按发送");
         }
 
         void DoSend()
@@ -1410,6 +1539,7 @@ namespace LSApple
                 _tray.Icon = new System.Drawing.Icon(new MemoryStream(ico));
                 _tray.Text = "LocalSend";
                 Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
+                menu.Items.Add("选择文件并发送", null, delegate { TrayPickAndSend(); });
                 menu.Items.Add("显示主界面", null, delegate { ShowMain(); });
                 menu.Items.Add("退出", null, delegate
                 {
