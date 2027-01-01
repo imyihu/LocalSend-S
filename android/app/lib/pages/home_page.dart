@@ -12,6 +12,7 @@ import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/widget/dialogs/update_dialog.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/simple/simple_tab_icon.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
@@ -68,6 +69,15 @@ class _HomePageState extends State<HomePage> with Refena {
       ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(widget.initialTab));
       await postInit(context, ref, widget.appStart);
     });
+
+    if (widget.appStart) {
+      // 启动几秒后看一眼 GitHub 有没有新版本（设置里可以关掉自动检查）
+      Future<void>.delayed(const Duration(seconds: 6), () {
+        if (!mounted) return;
+        // ignore: discarded_futures
+        checkForAppUpdate(context);
+      });
+    }
   }
 
   @override

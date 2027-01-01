@@ -5,12 +5,10 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/about/about_page.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
-import 'package:localsend_app/pages/donation/donation_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
@@ -19,6 +17,7 @@ import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/update_service.dart';
 import 'package:localsend_app/widget/custom_dropdown_button.dart';
 import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
@@ -29,8 +28,6 @@ import 'package:localsend_app/widget/dialogs/text_field_with_actions.dart';
 import 'package:localsend_app/widget/simple/simple_ui.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_app/widget/simple/simple_ui.dart';
-import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -530,31 +527,13 @@ class SettingsTab extends StatelessWidget {
               title: t.settingsTab.other.title,
               padding: const EdgeInsets.only(bottom: 0),
               children: [
+                const _AutoUpdateEntry(),
                 _ButtonEntry(
                   label: t.aboutPage.title,
                   buttonLabel: t.general.open,
                   showValue: false,
                   onTap: () async {
                     await context.push(() => const AboutPage());
-                  },
-                ),
-                _ButtonEntry(
-                  label: t.settingsTab.other.support,
-                  buttonLabel: t.settingsTab.other.donate,
-                  showValue: false,
-                  onTap: () async {
-                    await context.push(() => const DonationPage());
-                  },
-                ),
-                _ButtonEntry(
-                  label: t.settingsTab.other.privacyPolicy,
-                  buttonLabel: t.general.open,
-                  showValue: false,
-                  onTap: () async {
-                    await launchUrl(
-                      Uri.parse('https://localsend.org/privacy'),
-                      mode: LaunchMode.externalApplication,
-                    );
                   },
                 ),
                 if (checkPlatform([TargetPlatform.iOS, TargetPlatform.macOS]))
@@ -596,15 +575,11 @@ class SettingsTab extends StatelessWidget {
                 .watch(versionProvider)
                 .maybeWhen(
                   data: (version) => Text(
-                    'Version: ${version.combinedString}',
+                    'LocalSend S ${version.version}',
                     textAlign: TextAlign.center,
                   ),
                   orElse: () => Container(),
                 ),
-            Text(
-              '© ${DateTime.now().year} Tien Nam Do',
-              textAlign: TextAlign.center,
-            ),
             Center(
               child: TextButton.icon(
                 style: TextButton.styleFrom(
@@ -772,5 +747,51 @@ extension on ColorMode {
       ColorMode.yaru => 'Yaru',
       ColorMode.custom => t.settingsTab.general.colorOptions.custom,
     };
+  }
+}
+
+class _AutoUpdateEntry extends StatefulWidget {
+  const _AutoUpdateEntry();
+
+  @override
+  State<_AutoUpdateEntry> createState() => _AutoUpdateEntryState();
+}
+
+class _AutoUpdateEntryState extends State<_AutoUpdateEntry> {
+  bool _enabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    UpdateService.autoCheckEnabled().then((value) {
+      if (!mounted) return;
+      setState(() {
+        _enabled = value;
+      });
+    });
+  }
+
+  Future<void> _toggle(bool value) async {
+    setState(() {
+      _enabled = value;
+    });
+    await UpdateService.setAutoCheck(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SimpleRow(
+      title: '自动检查更新',
+      description: _enabled ? '启动后看一眼 GitHub，有新版本就弹窗说明更新内容' : '已关闭：不会自动检查新版本',
+      trailing: SimpleCheck(
+        value: _enabled,
+        onChanged: (value) async {
+          await _toggle(value);
+        },
+      ),
+      onTap: () async {
+        await _toggle(!_enabled);
+      },
+    );
   }
 }

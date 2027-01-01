@@ -147,7 +147,7 @@ namespace LSApple
         EllipseHelper _dot;
         TextBlock _serverState, _serverAddr, _recvDest; Button _btnOpenDest, _btnChangeDest;
         ToggleButton _swQuickSave, _swQuickSave2, _swCopyText, _swEncryption, _swRequirePin, _swTray;
-        ToggleButton _swAutoStart, _swSilent, _swSendTo, _swCardSend;
+        ToggleButton _swAutoStart, _swSilent, _swSendTo, _swCardSend, _swUpdate;
         Button _btnTop;
         Border _incomingCard; TextBlock _incomingTitle, _incomingFrom; ItemsControl _incomingFileList;
         Button _btnDecline, _btnAccept;
@@ -156,7 +156,7 @@ namespace LSApple
         TextBox _txtAlias, _txtPort, _txtDest, _txtPin; Button _btnBrowseDest2; Grid _pinRow;
         TextBlock _netInfo; Button _btnRestart; TextBlock _versionText;
         // 设置页最下方显示的软件版本号；发版时改这一处
-        public const string AppVersion = "1.0.6";
+        public const string AppVersion = "1.0.7";
         Border _toast; TextBlock _toastText;
         Border _rootBorder;
         ColumnDefinition _sideCol; Grid _sideHead; Button _btnCollapse; System.Windows.Shapes.Path _chev;
@@ -218,6 +218,59 @@ namespace LSApple
             if (!string.IsNullOrEmpty(_dndTestPath)) StartDndTest();
             EnsureNameMigration();   // 改名后第一次启动：清掉旧名字的「发送到」快捷方式与自启动项
             EnsureSendTo();   // 便携目录换了的话，把「发送到」里的快捷方式指回当前 exe
+            if (S.AutoCheckUpdate) StartUpdateCheck();
+        }
+
+        // ------------------------------------------------ 自动检查更新
+        // 启动几秒后悄悄问一下 GitHub 有没有新版本；有就弹窗列出更新内容，让用户自己决定
+        void StartUpdateCheck()
+        {
+            DispatcherTimer t = new DispatcherTimer();
+            t.Interval = TimeSpan.FromSeconds(6);
+            t.Tick += delegate { t.Stop(); CheckUpdates(true); };
+            t.Start();
+        }
+
+        void CheckUpdates(bool auto)
+        {
+            Thread th = new Thread(delegate ()
+            {
+                UpdateInfo info = null;
+                string err = "";
+                try { info = Updater.Check(); }
+                catch (Exception ex) { err = ex.Message; }
+                _win.Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    if (info == null)
+                    {
+                        if (!auto) Toast("检查更新失败，稍后再试");
+                        Debug.WriteLine("update check failed: " + err);
+                        return;
+                    }
+                    if (Updater.Compare(info.Version, AppVersion) <= 0)
+                    {
+                        if (!auto) Toast("已经是最新版本 " + AppVersion);
+                        return;
+                    }
+                    // 用户点过「不再提醒」的版本，自动检查时不再弹
+                    if (auto && !string.IsNullOrEmpty(S.SkipVersion) && Updater.Compare(info.Version, S.SkipVersion) <= 0) return;
+                    ShowUpdate(info);
+                }));
+            });
+            th.IsBackground = true;
+            th.Start();
+        }
+
+        void ShowUpdate(UpdateInfo info)
+        {
+            if (Updater.Busy) return;
+            try
+            {
+                UpdateWindow w = new UpdateWindow(_win, S, info, Toast);
+                w.Show();
+                w.Activate();
+            }
+            catch { }
         }
 
         // 测试用：--dndtest <文件> 等设备出现后模拟"拖到设备卡上直接发送"
@@ -321,6 +374,7 @@ namespace LSApple
             _swSilent = El<ToggleButton>("SwSilent");
             _swSendTo = El<ToggleButton>("SwSendTo");
             _swCardSend = El<ToggleButton>("SwCardSend");
+            _swUpdate = El<ToggleButton>("SwUpdate");
             _btnTop = El<Button>("BtnTop");
             _incomingCard = El<Border>("IncomingCard");
             _incomingTitle = El<TextBlock>("IncomingTitle");
@@ -1288,6 +1342,17 @@ namespace LSApple
             _swSendTo.Unchecked += delegate { SetSendTo(false); };
             _swCardSend.Checked += delegate { SetCardSend(true); };
             _swCardSend.Unchecked += delegate { SetCardSend(false); };
+            if (_swUpdate != null)
+            {
+                _swUpdate.Checked += delegate
+                {
+                    S.AutoCheckUpdate = true;
+                    S.SkipVersion = "";   // 重新开启时把「不再提醒」一起清掉
+                    S.Save();
+                    CheckUpdates(false);
+                };
+                _swUpdate.Unchecked += delegate { S.AutoCheckUpdate = false; S.Save(); };
+            }
             if (_btnTop != null) _btnTop.Click += delegate { SetAlwaysOnTop(!S.AlwaysOnTop); };
             _txtPin.TextChanged += delegate
             {
@@ -1601,6 +1666,7 @@ namespace LSApple
             _swSilent.IsChecked = S.SilentStart;
             _swSendTo.IsChecked = S.SendToMenu;
             if (_swCardSend != null) _swCardSend.IsChecked = S.SendOnCardClick;
+            if (_swUpdate != null) _swUpdate.IsChecked = S.AutoCheckUpdate;
             if (_cardSendHint != null) _cardSendHint.Text = S.SendOnCardClick ? "点卡片直接发" : "点卡片先选中";
             ApplyTopmost();
             _pinRow.Visibility = S.RequirePin ? Visibility.Visible : Visibility.Collapsed;

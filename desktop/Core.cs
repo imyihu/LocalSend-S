@@ -93,6 +93,10 @@ namespace LSApple
         public bool SendToMenu = true;
         // 待发送里已有文件时，点设备卡片就直接发（关掉则点卡片只选中，还要再点上面的「发送」确认一次）
         public bool SendOnCardClick = true;
+        // 启动后自动去 GitHub 看有没有新版本
+        public bool AutoCheckUpdate = true;
+        // 用户点过「不再提醒」的版本号，这个版本不再弹窗
+        public string SkipVersion = "";
         public bool SidebarCollapsed = false;
         public string Fingerprint = "";
         public List<string> Favorites = new List<string>();
@@ -129,6 +133,8 @@ namespace LSApple
                         s.CloseTip = Jx.Bool(d, "closeTip");
                         s.SendToMenu = d.ContainsKey("sendToMenu") ? Jx.Bool(d, "sendToMenu") : true;
                         s.SendOnCardClick = d.ContainsKey("sendOnCardClick") ? Jx.Bool(d, "sendOnCardClick") : true;
+                        s.AutoCheckUpdate = d.ContainsKey("autoCheckUpdate") ? Jx.Bool(d, "autoCheckUpdate") : true;
+                        s.SkipVersion = Jx.Str(d, "skipVersion");
                         s.SidebarCollapsed = Jx.Bool(d, "sidebarCollapsed");
                         s.Fingerprint = Jx.Str(d, "fingerprint");
                         double w = Jx.Lng(d, "w");
@@ -304,6 +310,8 @@ namespace LSApple
             sb.Append("  ").Append(Json.P("closeTip", CloseTip)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("sendToMenu", SendToMenu)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("sendOnCardClick", SendOnCardClick)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("autoCheckUpdate", AutoCheckUpdate)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("skipVersion", SkipVersion)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("sidebarCollapsed", SidebarCollapsed)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("fingerprint", Fingerprint)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("w", (long)Math.Round(W))).Append(",\r\n");

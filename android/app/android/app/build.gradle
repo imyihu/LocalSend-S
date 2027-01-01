@@ -45,7 +45,7 @@ android {
 
     defaultConfig {
         applicationId "org.localsend.localsend_app$pkgSuffix"
-        resValue "string", "app_name", pkgSuffix ? "LocalSend S" : "LocalSend"
+        resValue "string", "app_name", "LocalSend S"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-build-configuration.
         minSdkVersion flutter.minSdkVersion

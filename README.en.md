@@ -22,6 +22,9 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 - **Launch at login / silent start**: two switches in Settings, both off by default. Launch at login registers the app in the Windows `Run` key and removes it again when switched off; silent start never shows the window at all (no flash on screen), leaving just a tray icon — double-click the tray icon or the exe again to bring the window up
 - **Always on top**: a pin at the right end of the title bar; click it and the window stays above others (the pin turns teal), click again to release
 - **Fully silent in the background**: closing to the tray pops no Windows notification and plays no sound — just an icon in the tray, still receiving files
+- **Auto update check, one-click upgrade** (Windows): a few seconds after start the app asks GitHub for the latest release; if there is a newer one it opens a dialog listing that release's notes. **Confirm update** downloads the portable zip and unpacks it over the current program folder by itself, then the button turns into **Restart to update** — one click and the app exits, swaps the executable and relaunches the new build. No manual unzip, no file juggling; `data\` (settings and history) is left untouched. **Remind me later** and **Never remind me** are there too
+- **Android gets the same choice**: the dialog lists the notes, **Update now** downloads the APK and hands it to the system installer, **Remind me later** does nothing this time, **Never remind me** only ignores that one version
+- **The check can be switched off**: **Auto update check** sits in Settings on both platforms (Windows: Window & others, Android: Others), on by default; switching it back on also clears the ignored version
 - **Truly portable** (Windows): settings, alias and history live next to the executable, so copying the folder migrates everything
 
 ## One Send button instead of one entry per file type
@@ -143,6 +146,7 @@ To build a variant that **coexists** with the official / older app, add the line
 
 ## Changelog
 
+- **1.0.7** — Auto update check: on start the app asks GitHub and, when a newer release exists, shows its notes in a dialog; on Windows **Confirm update** downloads and unpacks over the program folder, then **Restart to update** swaps the executable and relaunches; on Android you pick Update now / Remind me later / Never remind me; both platforms can switch the check off in Settings
 - **1.0.6** — New "click a card to send" switch on the Send page: decide whether clicking a device card sends right away or just selects the device for a later **Send**; app name simplified — project, executable, window title and the **Send To** entry are all **LocalSend S** now, Settings shows `LocalSend S 1.0.6`, the device name defaults to the machine model (e.g. `MSI MS-7B93`) and the default port is 53317
 - **1.0.5** — Explorer's **Send To** menu now really hands files over; silent start no longer flashes a window
 - **1.0.4** — Settings gained launch-at-login and silent start; a pin in the title bar keeps the window on top; background mode is fully silent (no notification, no sound)

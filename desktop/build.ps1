@@ -17,9 +17,11 @@ $refs = @(
     "/r:$fx\System.Xaml.dll",
     "/r:$fx\System.dll",
     "/r:$fx\System.Core.dll",
-    "/r:$fx\System.Xml.dll",
+    "/r:$fx\System.xml.dll",
     "/r:$fx\System.Windows.Forms.dll",
-    "/r:$fx\System.Drawing.dll"
+    "/r:$fx\System.Drawing.dll",
+    "/r:$fx\System.IO.Compression.dll",
+    "/r:$fx\System.IO.Compression.FileSystem.dll"
 )
 
 & $csc /nologo /target:winexe /platform:anycpu /optimize+ /out:$Out `
@@ -31,7 +33,7 @@ $refs = @(
     "/resource:$b\ls.pfx,ls.pfx" `
     "/resource:$b\tray.wav,tray.wav" `
     @refs `
-    "$src\Diag.cs" "$src\Proto.cs" "$src\Net.cs" "$src\Core.cs" "$src\Ui.cs"
+    "$src\Diag.cs" "$src\Proto.cs" "$src\Net.cs" "$src\Core.cs" "$src\Updater.cs" "$src\Ui.cs"
 
 if ($LASTEXITCODE -eq 0) { "BUILD OK -> $Out" } else { "BUILD FAILED $LASTEXITCODE" }
 
