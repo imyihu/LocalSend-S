@@ -26,12 +26,12 @@ namespace LSApple
 {
     class FileVm : VmBase
     {
-        public string Name = "";
-        public string Meta = "";
-        public string Glyph = "\uE8A5";
-        public string Path = "";
-        public long Size;
-        public bool IsDir;
+        // 必须是属性，字段无法被 WPF 绑定，列表行会是空白
+        public string Name { get; set; }
+        public string Meta { get; set; }
+        public string Glyph { get; set; }
+        public string Path { get; set; }
+        public long Size { get; set; }
     }
 
     class DeviceVm : VmBase
@@ -628,18 +628,21 @@ namespace LSApple
             cm.Items.Add(paste);
             cm.Opened += delegate
             {
-                bool has = HasClipboardText();
+                bool has = HasClipboardContent();
                 paste.IsEnabled = has;
-                paste.Header = has ? "粘贴剪切板并发送" : "粘贴剪切板并发送（剪贴板无文本）";
+                paste.Header = has ? "粘贴剪切板并发送" : "粘贴剪切板并发送（剪贴板为空）";
             };
             _dropCard.ContextMenu = cm;
             _dropCard.MouseRightButtonUp += delegate { cm.IsOpen = true; };
         }
 
-        static bool HasClipboardText()
+        // 剪贴板里有文本 / 图片（截图）/ 文件都能发
+        static bool HasClipboardContent()
         {
             try
             {
+                if (System.Windows.Clipboard.ContainsImage()) return true;
+                if (System.Windows.Clipboard.ContainsFileDropList() && System.Windows.Clipboard.GetFileDropList().Count > 0) return true;
                 return System.Windows.Clipboard.ContainsText() && !string.IsNullOrEmpty(System.Windows.Clipboard.GetText().Trim());
             }
             catch { return false; }
@@ -662,25 +665,78 @@ namespace LSApple
             return path;
         }
 
-        // 按钮 + 右键菜单共用：有已选设备就直接发，否则先入待发送列表
+        // 截图（剪贴板里的图片）存成 PNG，走普通发送流程
+        string ImageToFile(BitmapSource img)
+        {
+            string dir = System.IO.Path.Combine(Paths.DataDir, "clip");
+            try { Directory.CreateDirectory(dir); } catch { }
+            string name = "截图_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".png";
+            string path = System.IO.Path.Combine(dir, name);
+            try
+            {
+                PngBitmapEncoder enc = new PngBitmapEncoder();
+                enc.Frames.Add(BitmapFrame.Create(img));
+                using (FileStream fs = new FileStream(path, FileMode.Create, FileAccess.Write))
+                {
+                    enc.Save(fs);
+                }
+            }
+            catch (Exception ex) { Toast("保存图片失败：" + ex.Message); return null; }
+            return path;
+        }
+
+        // 按钮 + 右键菜单共用：剪贴板里的图片 → txt 文本 → 文件，都走同一条发送流程
         void PasteClipboardAndSend()
         {
-            string text = "";
-            try { if (System.Windows.Clipboard.ContainsText()) text = System.Windows.Clipboard.GetText(); } catch { }
-            if (string.IsNullOrEmpty(text) || text.Trim().Length == 0)
+            List<string> paths = new List<string>();
+            string kind = "";
+            try
             {
-                Toast("剪贴板里没有文本");
+                if (System.Windows.Clipboard.ContainsImage())
+                {
+                    BitmapSource img = System.Windows.Clipboard.GetImage();
+                    if (img != null)
+                    {
+                        string ip = ImageToFile(img);
+                        if (ip != null) { paths.Add(ip); kind = "截图"; }
+                    }
+                }
+                if (paths.Count == 0 && System.Windows.Clipboard.ContainsFileDropList())
+                {
+                    foreach (string f in System.Windows.Clipboard.GetFileDropList())
+                    {
+                        if (!string.IsNullOrEmpty(f)) paths.Add(f);
+                    }
+                    if (paths.Count > 0) kind = "文件";
+                }
+                if (paths.Count == 0 && System.Windows.Clipboard.ContainsText())
+                {
+                    string text = System.Windows.Clipboard.GetText();
+                    if (!string.IsNullOrEmpty(text) && text.Trim().Length > 0)
+                    {
+                        string tp = TextToFile(text);
+                        if (tp != null) { paths.Add(tp); kind = "文本"; }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Toast("读取剪贴板失败：" + ex.Message);
                 return;
             }
-            string path = TextToFile(text);
-            if (path == null) return;
-            AddPaths(new string[] { path });
+
+            if (paths.Count == 0)
+            {
+                Toast("剪贴板里没有可发送的内容");
+                return;
+            }
+            AddPaths(paths.ToArray());
             if (_selected.Count > 0)
             {
                 DoSend();
                 return;
             }
-            Toast("剪贴板文本已加入待发送，点选设备后按发送");
+            Toast("剪贴板" + kind + "已加入待发送，点选设备后按发送");
         }
 
         void FileRowClick(object sender, RoutedEventArgs e)

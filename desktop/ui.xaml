@@ -163,6 +163,36 @@
       </Setter>
     </Style>
 
+    <!-- 与 Primary 同高同圆角的次级按钮，用于和主按钮并排 -->
+    <Style x:Key="Ghost" TargetType="Button">
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="18,0,18,0"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="#3C3C40"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="#FFFFFF" CornerRadius="8" BorderThickness="1" BorderBrush="#E0E0E5" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#F5F5F7"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#EDEDF0"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="#B4B4B9"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="Link" TargetType="Button">
       <Setter Property="FontSize" Value="11.5"/>
       <Setter Property="Foreground" Value="{StaticResource Accent}"/>
@@ -189,6 +219,7 @@
       <Setter Property="Width" Value="20"/>
       <Setter Property="Height" Value="20"/>
       <Setter Property="FontSize" Value="10"/>
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
       <Setter Property="Foreground" Value="#B4B4B9"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
@@ -467,12 +498,11 @@
                         BorderBrush="#E4E4E9" BorderThickness="1" Padding="20,16,20,18">
                   <StackPanel>
                     <TextBlock Text="&#xE8E5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="24" Foreground="#C3C3C8" HorizontalAlignment="Center"/>
-                    <TextBlock Text="把要发送的文件拖到这里或选择" HorizontalAlignment="Center" FontSize="12.5" Foreground="#6E6E73" Margin="0,9,0,0"/>
-                    <Button x:Name="BtnSend" Style="{StaticResource Primary}" Content="发送" Margin="0,13,0,0"
-                            HorizontalAlignment="Center" MinWidth="112" Padding="22,8,22,8"/>
-                    <Button x:Name="BtnPasteClip" Style="{StaticResource Soft}" Content="粘贴剪贴板并发送" Margin="0,10,0,0"
-                            HorizontalAlignment="Center" MinWidth="132"/>
-                    <TextBlock Text="文字也能发：右键粘贴剪贴板文本，或把选中的文字直接拖进来" HorizontalAlignment="Center" FontSize="11" Foreground="#A1A1A6" Margin="0,10,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
+                    <TextBlock Text="把要发送的文件或文本拖到这里或选择" HorizontalAlignment="Center" FontSize="12.5" Foreground="#6E6E73" Margin="0,9,0,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,13,0,0">
+                      <Button x:Name="BtnSend" Style="{StaticResource Primary}" Content="发送" MinWidth="112" Padding="22,0,22,0"/>
+                      <Button x:Name="BtnPasteClip" Style="{StaticResource Ghost}" Content="粘贴剪贴板并发送" Margin="8,0,0,0" Padding="18,0,18,0"/>
+                    </StackPanel>
                   </StackPanel>
                 </Border>
 
