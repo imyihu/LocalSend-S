@@ -145,7 +145,7 @@ namespace LSApple
         Border _sendIncomingHint; TextBlock _sendIncomingText; Button _btnGoReceive;
         EllipseHelper _dot;
         TextBlock _serverState, _serverAddr, _recvDest; Button _btnOpenDest, _btnChangeDest;
-        ToggleButton _swQuickSave, _swQuickSave2, _swEncryption, _swRequirePin, _swTray;
+        ToggleButton _swQuickSave, _swQuickSave2, _swCopyText, _swEncryption, _swRequirePin, _swTray;
         Border _incomingCard; TextBlock _incomingTitle, _incomingFrom; ItemsControl _incomingFileList;
         Button _btnDecline, _btnAccept;
         Border _recvProgressCard; ItemsControl _recvProgressList; Border _recvTipCard;
@@ -297,6 +297,7 @@ namespace LSApple
             _btnChangeDest = El<Button>("BtnChangeDest");
             _swQuickSave = El<ToggleButton>("SwQuickSave");
             _swQuickSave2 = El<ToggleButton>("SwQuickSave2");
+            _swCopyText = El<ToggleButton>("SwCopyText");
             _swEncryption = El<ToggleButton>("SwEncryption");
             _swRequirePin = El<ToggleButton>("SwRequirePin");
             _swTray = El<ToggleButton>("SwTray");
@@ -1094,6 +1095,14 @@ namespace LSApple
             S.Save();
         }
 
+        void SetCopyText(bool on)
+        {
+            if (_suspend) return;
+            S.CopyTextToClipboard = on;
+            _swCopyText.IsChecked = on;
+            S.Save();
+        }
+
         void AcceptPending()
         {
             if (_pending == null) return;
@@ -1161,6 +1170,8 @@ namespace LSApple
             _btnBrowseDest2.Click += delegate { BrowseDest(); };
             _swQuickSave2.Checked += delegate { SetQuickSave(true); };
             _swQuickSave2.Unchecked += delegate { SetQuickSave(false); };
+            _swCopyText.Checked += delegate { SetCopyText(true); };
+            _swCopyText.Unchecked += delegate { SetCopyText(false); };
             _swEncryption.Checked += delegate { SetEncryption(true); };
             _swEncryption.Unchecked += delegate { SetEncryption(false); };
             _swRequirePin.Checked += delegate { SetRequirePin(true); };
@@ -1305,6 +1316,7 @@ namespace LSApple
             _txtPin.Text = S.Pin;
             _swQuickSave.IsChecked = S.QuickSave;
             _swQuickSave2.IsChecked = S.QuickSave;
+            _swCopyText.IsChecked = S.CopyTextToClipboard;
             _swEncryption.IsChecked = S.Encryption;
             _swRequirePin.IsChecked = S.RequirePin;
             _swTray.IsChecked = S.MinimizeToTray;
@@ -1537,7 +1549,37 @@ namespace LSApple
                 RefreshState();
             };
             dt.Start();
-            Toast(ses.Cancelled ? "接收已取消" : "已保存到 " + S.Destination);
+            bool copied = false;
+            if (!ses.Cancelled && S.CopyTextToClipboard) copied = CopyReceivedText(ses);
+            if (ses.Cancelled) Toast("接收已取消");
+            else if (copied) Toast("已保存到 " + S.Destination + "，文本已复制到剪贴板");
+            else Toast("已保存到 " + S.Destination);
+        }
+
+        // 收到的若是文本类文件，把内容也放进剪贴板（txt 依然照常落盘）
+        bool CopyReceivedText(InSession ses)
+        {
+            foreach (InFile it in ses.Files)
+            {
+                if (it == null || string.IsNullOrEmpty(it.Saved) || !File.Exists(it.Saved)) continue;
+                bool isText = (!string.IsNullOrEmpty(it.Mime) && it.Mime.StartsWith("text/", StringComparison.OrdinalIgnoreCase))
+                    || it.Name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)
+                    || it.Name.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
+                    || it.Name.EndsWith(".log", StringComparison.OrdinalIgnoreCase);
+                if (!isText) continue;
+                if (it.Size > 512 * 1024) continue;   // 太大的不塞剪贴板
+                string text = null;
+                try { text = File.ReadAllText(it.Saved, Encoding.UTF8); } catch { continue; }
+                if (string.IsNullOrEmpty(text)) continue;
+                if (text.Length > 0 && text[0] == '\uFEFF') text = text.Substring(1);
+                try
+                {
+                    System.Windows.Clipboard.SetText(text);
+                    return true;
+                }
+                catch { return false; }
+            }
+            return false;
         }
 
         void RefreshDevices()

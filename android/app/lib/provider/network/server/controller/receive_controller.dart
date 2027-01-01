@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -402,6 +404,10 @@ class ReceiveController {
       TransferNotification.stop(session.sessionId);
 
       final hasError = statuses.any((status) => status == FileStatus.failed);
+      // 简约版：收到的文本除了存成 txt，同时放进剪贴板，可直接粘贴
+      if (!hasError) {
+        unawaited(_copyIncomingTextToClipboard(session));
+      }
       server.setState(
         (oldState) => oldState?.copyWith(
           session: oldState.session!.copyWith(
@@ -444,6 +450,33 @@ class ReceiveController {
         });
       }
       _logger.info('Received all files.');
+    }
+  }
+
+  /// 收到的若是文本类文件，把内容也写进系统剪贴板（txt 依然照常落盘）。
+  /// 注意：Android 10+ 后台写剪贴板会被系统忽略，App 在前台时有效。
+  Future<void> _copyIncomingTextToClipboard(ReceiveSessionState session) async {
+    try {
+      for (final it in session.files.values) {
+        final p = it.path;
+        if (p == null || p.isEmpty) continue;
+        final name = (it.desiredName ?? it.file.fileName).toLowerCase();
+        final isText = it.file.fileType == FileType.text
+            || name.endsWith('.txt')
+            || name.endsWith('.md')
+            || name.endsWith('.log');
+        if (!isText) continue;
+        final f = File(p);
+        if (!await f.exists()) continue;
+        if (await f.length() > 512 * 1024) continue;
+        final text = await f.readAsString(encoding: utf8);
+        if (text.trim().isEmpty) continue;
+        await Clipboard.setData(ClipboardData(text: text));
+        _logger.info('Copied received text to clipboard');
+        return;
+      }
+    } catch (e) {
+      _logger.warning('Failed to copy received text to clipboard: $e');
     }
   }
 

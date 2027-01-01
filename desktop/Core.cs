@@ -75,6 +75,8 @@ namespace LSApple
         public string Destination = "";
         public int Port = 53317;
         public bool QuickSave = true;
+        // 收到文本类文件时，同时把内容写进本机剪贴板
+        public bool CopyTextToClipboard = true;
         public bool RequirePin = false;
         public string Pin = "";
         public bool Encryption = true;
@@ -104,6 +106,7 @@ namespace LSApple
                         long port = Jx.Lng(d, "port");
                         if (port > 0 && port < 65536) s.Port = (int)port;
                         s.QuickSave = Jx.Bool(d, "quickSave");
+                        s.CopyTextToClipboard = d.ContainsKey("copyTextToClipboard") ? Jx.Bool(d, "copyTextToClipboard") : true;
                         s.RequirePin = Jx.Bool(d, "requirePin");
                         s.Pin = Jx.Str(d, "pin");
                         s.Encryption = Jx.Bool(d, "encryption");
@@ -182,6 +185,7 @@ namespace LSApple
             sb.Append("  ").Append(Json.P("destination", Destination)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("port", Port)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("quickSave", QuickSave)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("copyTextToClipboard", CopyTextToClipboard)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("requirePin", RequirePin)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("pin", Pin)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("encryption", Encryption)).Append(",\r\n");

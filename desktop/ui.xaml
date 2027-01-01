@@ -844,6 +844,18 @@
                       </StackPanel>
                       <ToggleButton x:Name="SwQuickSave2" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                     </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="文本自动进剪贴板" Style="{StaticResource Row}"/>
+                        <TextBlock Text="收到文本时不但存成 txt，还把内容复制到剪贴板，直接可粘贴" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwCopyText" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
                   </StackPanel>
                 </Border>
 
