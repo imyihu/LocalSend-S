@@ -2,8 +2,10 @@ param(
     [string]$Out = ''
 )
 $ErrorActionPreference = 'Stop'
-$root = 'C:\Users\isiyu\Doubao\chats\2026-12-29\new-chat\LocalSend-apple'
+# 同时兼容两种目录布局：源码在 src\（本地开发）或与 build.ps1 同级（本仓库 desktop\）
+$root = Split-Path -Parent $PSScriptRoot
 $src  = Join-Path $root 'src'
+if (-not (Test-Path $src)) { $root = $PSScriptRoot; $src = $PSScriptRoot }
 $b    = Join-Path $root 'build'
 $csc  = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $wpf  = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF'
@@ -27,6 +29,7 @@ $refs = @(
     "/resource:$src\ui.xaml,ui.xaml" `
     "/resource:$b\logo.png,logo.png" `
     "/resource:$b\localsend.ico,app.ico" `
+    "/resource:$b\tray.ico,tray.ico" `
     "/resource:$b\ls.pfx,ls.pfx" `
     "/resource:$b\tray.wav,tray.wav" `
     @refs `

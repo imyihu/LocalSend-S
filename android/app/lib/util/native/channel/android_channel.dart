@@ -88,7 +88,7 @@ Future<void> openGallery() async {
   await _methodChannel.invokeMethod('openGallery');
 }
 
-/// 冷启动是否由桌面图标长按的「发送文件」快捷方式拉起。返回 'sendFile' 或 null。
+/// 冷启动是否由桌面图标长按的快捷方式拉起。返回 'sendFile' / 'sendClip' 或 null。
 Future<String?> getLaunchShortcutAndroid() async {
   try {
     return await _methodChannel.invokeMethod<String>('getLaunchShortcut');
@@ -98,11 +98,17 @@ Future<String?> getLaunchShortcutAndroid() async {
   }
 }
 
-/// 应用已在后台时，用户从「发送文件」快捷方式再次进入的回调。
-void listenLaunchShortcutAndroid(void Function() onSendFile) {
+/// 应用已在后台时，用户从桌面图标长按的快捷方式再次进入的回调：
+/// 「发送文件」→ onSendFile，「发送剪贴板内容」→ onSendClipboard。
+void listenLaunchShortcutAndroid({
+  required void Function() onSendFile,
+  required void Function() onSendClipboard,
+}) {
   _methodChannel.setMethodCallHandler((call) async {
     if (call.method == 'shortcutSendFile') {
       onSendFile();
+    } else if (call.method == 'shortcutSendClip') {
+      onSendClipboard();
     }
     return null;
   });

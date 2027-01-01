@@ -18,7 +18,7 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 - **Send text directly**: both apps have a "Paste clipboard and send" entry under the send area, and on Windows the area's right-click menu offers it too; you can also drag selected text from another app into the area (queued) or onto a device card (sent immediately). The receiver gets it as a txt file
 - **Clipboard screenshots send too**: take a screenshot, hit "Paste clipboard and send" and both apps queue it as a png; copied files on the clipboard work the same way (order: screenshot → files → text)
 - **Tray "Pick files and send" / "Paste clipboard and send"** (Windows): the tray menu can pick files, or pull the clipboard (screenshot / files / text) straight into the queue; if a device is already selected it sends immediately
-- **Long-press the launcher icon → "Send files"**: an Android launcher shortcut that opens the app right on the Send page
+- **Long-press the launcher icon to send**: Android gives two shortcuts — **"Send files"** opens the system file picker straight away and queues whatever you pick, and **"Send clipboard"** pushes the clipboard (screenshot / files / text) into the queue without opening the app
 - **Received text goes straight into the clipboard**: incoming text is still saved as a txt file, and its content is also copied to the local clipboard so you can paste it right away; both platforms can turn this off in Settings
 - **One minimal visual language**: white cards, hairline borders, right-aligned values, bottom tab bar, custom-drawn title bar — dark mode included
 - **White circular launcher icon**: the white plate is painted into the adaptive foreground layer so ROMs can't wash it out
@@ -127,7 +127,7 @@ To build a variant that **coexists** with the official / older app, add the line
 | `app/lib/widget/simple/simple_tab_icon.dart` | The three bottom tab icons (hand-drawn line art on a 24 viewport, one optical grid, one stroke weight) |
 | `app/lib/pages/tabs/*`, `app/lib/pages/home_page.dart` | Send / Receive / Settings / History pages rebuilt to match the desktop layout; the empty Send page is now "Send" + "Paste clipboard and send" |
 | `app/android/app/src/main/res/mipmap-*` | Launcher icon: white plate + teal disc + white arrow |
-| `app/android/app/src/main/kotlin/.../MainActivity.kt`, `app/android/app/build.gradle` | Launcher long-press "Send files" shortcut: `shortcuts.xml` is generated at build time from `applicationId`, and both cold start and re-entry from the background land on the Send page |
+| `app/android/app/src/main/kotlin/.../MainActivity.kt`, `app/android/app/build.gradle` | The two launcher long-press shortcuts: `shortcuts.xml` is generated at build time from `applicationId`; "Send files" opens the system file picker directly, "Send clipboard" pushes the clipboard into the send queue, and both cold start and re-entry from the background respond |
 
 ### Launcher icon (the white-background trap)
 

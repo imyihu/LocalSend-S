@@ -18,3 +18,7 @@ key.properties
 # 系统
 Thumbs.db
 .DS_Store
+
+# 桌面端编译必备资源（图标 / 自签证书 / 提示音 / 生成脚本）例外保留
+!desktop/build/
+!desktop/build/**

@@ -105,6 +105,7 @@ namespace LSApple
         AppCore _core;
         Settings S;
         Forms.NotifyIcon _tray;
+        System.Drawing.Icon _trayIcon;   // 托盘图标要留引用，否则被回收后通知区变黑块
         System.Media.SoundPlayer _snd;
         DispatcherTimer _toastTimer;
         DispatcherTimer _tickTimer;
@@ -376,7 +377,7 @@ namespace LSApple
                     try { _win.DragMove(); } catch { }
                 }
             };
-            _win.SourceInitialized += delegate { ApplyDwm(); RemoveMaximizeBox(); };
+            _win.SourceInitialized += delegate { ApplyDwm(); RemoveMaximizeBox(); HookMaximizeBounds(); };
             _win.SizeChanged += delegate { AutoSidebar(); };
             _win.StateChanged += delegate
             {
@@ -405,8 +406,9 @@ namespace LSApple
                     {
                         using (MemoryStream ms = new MemoryStream(ico))
                         {
-                            System.Drawing.Icon icon = new System.Drawing.Icon(ms);
-                            _win.Icon = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, new Int32Rect(0, 0, 1, 1), BitmapSizeOptions.FromEmptyOptions());
+                            System.Drawing.Icon icon = new System.Drawing.Icon(ms, new System.Drawing.Size(32, 32));
+                            // 源矩形必须取整张图标：之前误写成 1x1 只拿了左上角透明像素，任务栏按钮就渲染成黑块
+                            _win.Icon = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, new Int32Rect(0, 0, icon.Width, icon.Height), BitmapSizeOptions.FromEmptyOptions());
                         }
                     }
                 }
@@ -535,8 +537,80 @@ namespace LSApple
                 int style = GetWindowLong(hwnd, -16); // GWL_STYLE
                 style &= ~0x00010000; // WS_MAXIMIZEBOX
                 SetWindowLong(hwnd, -16, style);
+                // 改完样式必须让 DWM 重算非客户区，否则任务栏缩略图/预览会画成黑块
+                SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
+                    0x0020 | 0x0001 | 0x0002 | 0x0004); // SWP_FRAMECHANGED|NOSIZE|NOMOVE|NOZORDER
             }
             catch { }
+        }
+
+        // ------------------------------------------------ 最大化时别盖住任务栏
+        // WindowStyle=None + WindowChrome 的窗口最大化时会铺满整个屏幕，
+        // 把 Win11 任务栏整条盖住（视觉上像任务栏黑掉/消失）。
+        // 这里接管 WM_GETMINMAXINFO，把最大化尺寸限制到当前显示器的工作区。
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+        [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, int flags);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct POINTAPI { public int x; public int y; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct RECTAPI { public int left, top, right, bottom; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct MINMAXINFO
+        {
+            public POINTAPI ptReserved;
+            public POINTAPI ptMaxSize;
+            public POINTAPI ptMaxPosition;
+            public POINTAPI ptMinTrackSize;
+            public POINTAPI ptMaxTrackSize;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct MONITORINFO
+        {
+            public int cbSize;
+            public RECTAPI rcMonitor;
+            public RECTAPI rcWork;
+            public int dwFlags;
+        }
+
+        const int WM_GETMINMAXINFO = 0x0024;
+
+        void HookMaximizeBounds()
+        {
+            try
+            {
+                HwndSource src = PresentationSource.FromVisual(_win) as HwndSource;
+                if (src != null) src.AddHook(MaximizeBoundsProc);
+            }
+            catch { }
+        }
+
+        IntPtr MaximizeBoundsProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg != WM_GETMINMAXINFO) return IntPtr.Zero;
+            try
+            {
+                IntPtr mon = MonitorFromWindow(hwnd, 2); // MONITOR_DEFAULTTONEAREST
+                MONITORINFO mi = new MONITORINFO();
+                mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO));
+                if (!GetMonitorInfo(mon, ref mi)) return IntPtr.Zero;
+
+                MINMAXINFO mmi = (MINMAXINFO)Marshal.PtrToStructure(lParam, typeof(MINMAXINFO));
+                // 最大化位置/尺寸都相对显示器左上角
+                mmi.ptMaxPosition.x = mi.rcWork.left - mi.rcMonitor.left;
+                mmi.ptMaxPosition.y = mi.rcWork.top - mi.rcMonitor.top;
+                mmi.ptMaxSize.x = mi.rcWork.right - mi.rcWork.left;
+                mmi.ptMaxSize.y = mi.rcWork.bottom - mi.rcWork.top;
+                Marshal.StructureToPtr(mmi, lParam, true);
+                handled = true;
+            }
+            catch { }
+            return IntPtr.Zero;
         }
 
         void LoadLogo()
@@ -1638,11 +1712,33 @@ namespace LSApple
         {
             try
             {
-                byte[] ico = AppCore.GetResource("app.ico");
+                byte[] ico = AppCore.GetResource("tray.ico");
+                // tray.ico 只含 16~64px 的 BMP 帧：避免 Windows 在通知区域拿到 PNG 帧时画成黑块
+                if (ico == null) ico = AppCore.GetResource("app.ico");
                 Diag.W("tray ico bytes=" + (ico == null ? -1 : ico.Length));
                 if (ico == null) return;
                 _tray = new Forms.NotifyIcon();
-                _tray.Icon = new System.Drawing.Icon(new MemoryStream(ico));
+                // 托盘图标必须取「系统通知区域真正要用的像素尺寸」的帧：
+                // 若给 16px 让系统拉伸（Win11 通知区约 24~32px），箭头细节会被拉糊，
+                // 视觉上就是一块深色圆点/黑块。
+                int trayPx = 24;   // Win11 通知区基准
+                try
+                {
+                    int dpi = GetDpiForWindow(new WindowInteropHelper(_win).Handle);
+                    if (dpi >= 144) trayPx = (int)Math.Round(16.0 * dpi / 96.0); // 150%→24, 200%→32, 250%→40
+                }
+                catch { }
+                try
+                {
+                    int sys = System.Windows.Forms.SystemInformation.SmallIconSize.Width;
+                    if (sys > trayPx) trayPx = sys;
+                }
+                catch { }
+                System.Drawing.Size traySize = new System.Drawing.Size(trayPx, trayPx);
+                // Icon 对象要留引用：被 GC 回收后通知区图标会变成空白/黑块
+                _trayIcon = new System.Drawing.Icon(new MemoryStream(ico), traySize);
+                Diag.W("tray icon frame=" + _trayIcon.Width + "x" + _trayIcon.Height + " requested=" + traySize.Width);
+                _tray.Icon = _trayIcon;
                 _tray.Text = "LocalSend";
                 Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
                 menu.Items.Add("选择文件并发送", null, delegate { TrayPickAndSend(); });

@@ -19,7 +19,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 - **剪贴板里的截图也能发**：截完图直接点「粘贴剪贴板并发送」，两端都会把截图存成 png 放进待发送；剪贴板里是复制的文件时同样照发（读取顺序：截图 → 文件 → 文本）
 - **托盘「选择文件并发送」**：Windows 托盘右键第一项就能选文件，已点选设备的话选完立刻发出
 - **托盘「粘贴剪切板并发送」**：托盘右键也能直接把剪贴板里的截图 / 文件 / 文本拉进待发送，不用先打开窗口
-- **长按桌面图标 →「发送文件」**：安卓桌面长按 App 图标会出现这个快捷方式，点它直接进发送页
+- **长按桌面图标就能发**：安卓桌面长按 App 图标会出现「发送文件」和「发送剪贴板内容」两个快捷动作——前者直接弹出系统文件选择器，选完即进待发送；后者不用打开 App，把剪贴板里的截图 / 文件 / 文字直接送进发送队列
 - **收到的文本自动进剪贴板**：别人发来文本时，除了照常存成 txt，内容还会同时写进本机剪贴板，收到就能直接 Ctrl+V 粘贴；两端的设置里都能关掉这项
 - **一套简约视觉**：白底卡片、细线描边、值右对齐、底部标签栏、自绘标题栏，深色模式同样收敛
 - **白底圆形启动图标**：底色画进自适应图标前景层，避免部分 ROM 把白底洗掉、只剩一块圆盘
@@ -135,7 +135,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 | `app/lib/widget/simple/simple_tab_icon.dart` | 底部三个标签栏图标（24 视口手绘线条，同一光学网格、同一笔触） |
 | `app/lib/pages/tabs/*`、`app/lib/pages/home_page.dart` | 发送 / 接收 / 设置 / 历史页按桌面版版式重构；发送页空态收敛为「发送」+「粘贴剪贴板并发送」两个按钮 |
 | `app/android/app/src/main/res/mipmap-*` | 启动图标：白底 + 青色圆盘 + 白色箭头 |
-| `app/android/app/src/main/kotlin/.../MainActivity.kt`、`app/android/app/build.gradle` | 长按桌面图标的「发送文件」快捷方式：`shortcuts.xml` 在构建时按 `applicationId` 生成，冷启动与后台再次进入都能落到发送页 |
+| `app/android/app/src/main/kotlin/.../MainActivity.kt`、`app/android/app/build.gradle` | 长按桌面图标的两个快捷方式：`shortcuts.xml` 在构建时按 `applicationId` 生成，「发送文件」直接拉起系统文件选择器，「发送剪贴板内容」把剪贴板内容送进发送队列；冷启动与后台再次进入都能响应 |
 
 ### 启动图标（白底坑）
 

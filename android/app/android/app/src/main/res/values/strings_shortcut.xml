@@ -2,4 +2,5 @@
 <resources>
     <!-- 长按桌面图标弹出的快捷方式名称 -->
     <string name="shortcut_send_file">发送文件</string>
+    <string name="shortcut_send_clip">发送剪贴板内容</string>
 </resources>

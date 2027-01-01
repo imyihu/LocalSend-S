@@ -127,6 +127,18 @@ tasks.register("generateShortcutXml") {
             android:targetClass="org.localsend.localsend_app.MainActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
+    <shortcut
+        android:shortcutId="send_clip"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_send_clip"
+        android:shortcutLongLabel="@string/shortcut_send_clip">
+        <intent
+            android:action="org.localsend.localsend_app.SHORTCUT_CLIP"
+            android:targetPackage="${appId}"
+            android:targetClass="org.localsend.localsend_app.MainActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
 </shortcuts>
 """
         new File(xmlDir, "shortcuts.xml").setText(content, "UTF-8")

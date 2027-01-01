@@ -36,6 +36,7 @@ import 'package:localsend_app/util/native/context_menu_helper.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
+import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
@@ -280,17 +281,49 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
 
   bool hasInitialShare = false;
 
-  // 长按桌面图标弹出的「发送文件」快捷方式：直接把 App 停在发送页
+  // 长按桌面图标弹出的快捷方式：「发送文件」直接停在发送页，「发送剪贴板内容」顺带把剪贴板入队
   if (checkPlatform([TargetPlatform.android])) {
     void onSendFileShortcut() {
       ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+      // 短延迟等发送页渲染完，再直接拉起系统文件选择器（对标桌面端托盘「选择文件并发送」）
+      unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 350)).then((_) {
+          // ignore: unawaited_futures
+          ref.global.dispatchAsync(
+            PickFileAction(
+              option: FilePickerOption.file,
+              context: context,
+            ),
+          );
+        }),
+      );
     }
 
-    listenLaunchShortcutAndroid(onSendFileShortcut);
+    void onSendClipboardShortcut() {
+      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+      unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 350)).then((_) {
+          // ignore: unawaited_futures
+          ref.global.dispatchAsync(
+            PickFileAction(
+              option: FilePickerOption.clipboard,
+              context: context,
+            ),
+          );
+        }),
+      );
+    }
+
+    listenLaunchShortcutAndroid(
+      onSendFile: onSendFileShortcut,
+      onSendClipboard: onSendClipboardShortcut,
+    );
     if (appStart) {
       final launchShortcut = await getLaunchShortcutAndroid();
       if (launchShortcut == 'sendFile') {
         onSendFileShortcut();
+      } else if (launchShortcut == 'sendClip') {
+        onSendClipboardShortcut();
       }
     }
   }

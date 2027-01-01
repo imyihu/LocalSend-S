@@ -34,6 +34,9 @@ private const val REQUEST_CODE_LOCAL_NETWORK = 4
 /// 长按桌面图标 →「发送文件」快捷方式使用的 action（见构建时生成的 res/xml/shortcuts.xml）
 private const val ACTION_SHORTCUT_SEND = "org.localsend.localsend_app.SHORTCUT_SEND"
 
+/// 长按桌面图标 →「发送剪贴板内容」快捷方式使用的 action
+private const val ACTION_SHORTCUT_CLIP = "org.localsend.localsend_app.SHORTCUT_CLIP"
+
 // Not available as a constant in compileSdk 36.
 private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 private const val API_LEVEL_ANDROID_17 = 37
@@ -59,6 +62,11 @@ class MainActivity : FlutterActivity() {
             channel?.invokeMethod("shortcutSendFile", null)
             return
         }
+        if (intent.action == ACTION_SHORTCUT_CLIP) {
+            // 从「发送剪贴板内容」快捷方式进来：切到发送页并把剪贴板内容入队
+            channel?.invokeMethod("shortcutSendClip", null)
+            return
+        }
         if (!shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
             pendingShareIntents.add(intent)
             return
@@ -66,11 +74,15 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
     }
 
-    /// 冷启动时由 Dart 调用一次，取出「发送文件」快捷方式参数（取完即失效）。
+    /// 冷启动时由 Dart 调用一次，取出「发送文件」/「发送剪贴板内容」快捷方式参数（取完即失效）。
     private fun takeLaunchShortcut(): String? {
         if (launchShortcutConsumed) return null
         launchShortcutConsumed = true
-        return if (intent?.action == ACTION_SHORTCUT_SEND) "sendFile" else null
+        return when (intent?.action) {
+            ACTION_SHORTCUT_SEND -> "sendFile"
+            ACTION_SHORTCUT_CLIP -> "sendClip"
+            else -> null
+        }
     }
 
     private fun onShareIntentReady() {
