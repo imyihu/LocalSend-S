@@ -15,7 +15,7 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 
 - **One Send button, not one entry per type**: the original Android app needs six entries (Files / Media / Clipboard / Text / Folder / Apps); here a single **Send** takes any number of files of any type and detects what they are
 - **Drag onto a device card to send**: drop files straight onto a nearby device card and the transfer starts — no picking files first, no send button, no confirm dialog
-- **Send text directly**: the drop area has a "Paste clipboard and send" button and a matching right-click item; you can also drag selected text from another app into the area (queued) or onto a device card (sent immediately). The receiver gets it as a txt file
+- **Send text directly**: both apps have a "Paste clipboard and send" entry under the send area, and on Windows the area's right-click menu offers it too; you can also drag selected text from another app into the area (queued) or onto a device card (sent immediately). The receiver gets it as a txt file
 - **Tray "Pick files and send"** (Windows): the first item on the tray menu picks files, and if a device is already selected it sends immediately
 - **Long-press the launcher icon → "Send files"**: an Android launcher shortcut that opens the app right on the Send page
 - **One minimal visual language**: white cards, hairline borders, right-aligned values, bottom tab bar, custom-drawn title bar — dark mode included
@@ -122,7 +122,7 @@ To build a variant that **coexists** with the official / older app, add the line
 |---|---|
 | `app/lib/widget/simple/simple_ui.dart` | The simple design system: `SimpleColors` / `SimpleText` / `SimpleCard` / `SimpleRow` / `SimpleSwitch` / `SimpleCheck` / `SimpleValueMarker` etc. |
 | `app/lib/widget/simple/simple_tab_icon.dart` | The three bottom tab icons (hand-drawn line art on a 24 viewport, one optical grid, one stroke weight) |
-| `app/lib/pages/tabs/*`, `app/lib/pages/home_page.dart` | Send / Receive / Settings / History pages rebuilt to match the desktop layout; the empty Send page is now one **Send** button + "Choose files" |
+| `app/lib/pages/tabs/*`, `app/lib/pages/home_page.dart` | Send / Receive / Settings / History pages rebuilt to match the desktop layout; the empty Send page is now "Send" + "Paste clipboard and send" |
 | `app/android/app/src/main/res/mipmap-*` | Launcher icon: white plate + teal disc + white arrow |
 | `app/android/app/src/main/kotlin/.../MainActivity.kt`, `app/android/app/build.gradle` | Launcher long-press "Send files" shortcut: `shortcuts.xml` is generated at build time from `applicationId`, and both cold start and re-entry from the background land on the Send page |
 

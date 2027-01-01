@@ -98,6 +98,19 @@ class SendTab extends StatelessWidget {
                           PickFileAction(option: FilePickerOption.file, context: context),
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      SimpleGhostButton(
+                        label: '粘贴剪贴板并发送',
+                        onTap: () async => ref.global.dispatchAsync(
+                          PickFileAction(option: FilePickerOption.clipboard, context: context),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '剪贴板里有文字时，点上面这项直接发出去',
+                        style: SimpleText.rowDesc.copyWith(fontSize: 11),
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ),
                 ),

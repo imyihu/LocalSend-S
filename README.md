@@ -15,7 +15,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 
 - **发送入口只剩一个按钮**：原版安卓要分「文件 / 媒体 / 剪贴板 / 文本 / 文件夹 / 应用」六个入口，现在只有一个「发送」，一次可多选任意类型，文件类型自动识别
 - **拖到设备卡片就发**：文件直接拖到附近设备的卡片上松手即传输，不用先选文件再点发送，也没有二次确认框
-- **文字也能直接发**：发送框底部有「粘贴剪贴板并发送」，框里右键同样能粘贴剪贴板文本；从别的程序里选中的文字也可以直接拖进框里（入待发送）或拖到设备卡上（立即发送），对方收到的是一份 txt
+- **文字也能直接发**：两端发送框底部都有「粘贴剪贴板并发送」，Windows 框里右键同样能粘贴；从别的程序里选中的文字可以直接拖进框里（入待发送）或拖到设备卡上（立即发送），对方收到的是一份 txt
 - **托盘「选择文件并发送」**：Windows 托盘右键第一项就能选文件，已点选设备的话选完立刻发出
 - **长按桌面图标 →「发送文件」**：安卓桌面长按 App 图标会出现这个快捷方式，点它直接进发送页
 - **一套简约视觉**：白底卡片、细线描边、值右对齐、底部标签栏、自绘标题栏，深色模式同样收敛
@@ -129,7 +129,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 |---|---|
 | `app/lib/widget/simple/simple_ui.dart` | 简约版设计系统：`SimpleColors` / `SimpleText` / `SimpleCard` / `SimpleRow` / `SimpleSwitch` / `SimpleCheck` / `SimpleValueMarker` 等 |
 | `app/lib/widget/simple/simple_tab_icon.dart` | 底部三个标签栏图标（24 视口手绘线条，同一光学网格、同一笔触） |
-| `app/lib/pages/tabs/*`、`app/lib/pages/home_page.dart` | 发送 / 接收 / 设置 / 历史页按桌面版版式重构；发送页空态收敛为单个「发送」按钮 + 「选择文件」 |
+| `app/lib/pages/tabs/*`、`app/lib/pages/home_page.dart` | 发送 / 接收 / 设置 / 历史页按桌面版版式重构；发送页空态收敛为「发送」+「粘贴剪贴板并发送」两个按钮 |
 | `app/android/app/src/main/res/mipmap-*` | 启动图标：白底 + 青色圆盘 + 白色箭头 |
 | `app/android/app/src/main/kotlin/.../MainActivity.kt`、`app/android/app/build.gradle` | 长按桌面图标的「发送文件」快捷方式：`shortcuts.xml` 在构建时按 `applicationId` 生成，冷启动与后台再次进入都能落到发送页 |
 
