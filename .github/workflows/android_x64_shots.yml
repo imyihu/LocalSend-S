@@ -42,49 +42,32 @@ jobs:
 
   shots:
     needs: build_x64
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
+    runs-on: windows-latest
+    timeout-minutes: 45
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: apk-x64
           path: apk
 
+      - name: KVM / hypervisor check
+        run: |
+          systeminfo | Select-String -Pattern "Hyper-V"
+          Get-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform | Select-Object -Property State
+
       - name: Boot emulator and capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-boot-timeout: 2400
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
-          script: |
-            set -eux
-            adb install -r apk/app-debug.apk
-            PKG=$(adb shell pm list packages | grep -i localsend | head -1 | sed 's/package://' | tr -d '\r')
-            echo "package: $PKG"
-            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 || true
-            sleep 20
-            SIZE=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $NF}')
-            W=$(echo "$SIZE" | cut -dx -f1)
-            H=$(echo "$SIZE" | cut -dx -f2)
-            echo "screen: ${W}x${H}"
-            Y=$((H - H*7/100))
-            X1=$((W / 6))
-            X2=$((W / 2))
-            X3=$((W * 5 / 6))
-            adb shell input tap $X1 $Y
-            sleep 4
-            adb exec-out screencap -p > android-receive.png
-            adb shell input tap $X2 $Y
-            sleep 4
-            adb exec-out screencap -p > android-send.png
-            adb shell input tap $X3 $Y
-            sleep 4
-            adb exec-out screencap -p > android-settings.png
-            ls -lh android-*.png
+          emulator-boot-timeout: 1800
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: pwsh -NoProfile -ExecutionPolicy Bypass -File tools/shots-android.ps1 -ApkPath apk/app-debug.apk -OutDir .
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
