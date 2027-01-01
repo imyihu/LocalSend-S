@@ -121,16 +121,21 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - name: Strip team signing (build unsigned)
+      - name: Prepare unsigned build (project already ad-hoc, patch Pods too)
         working-directory: android/app
         run: |
           set -eux
           PBX=macos/Runner.xcodeproj/project.pbxproj
-          sed -i '' -E 's/DEVELOPMENT_TEAM = [^;]+;//g' "$PBX"
-          sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' "$PBX"
-          sed -i '' -E 's/CODE_SIGN_IDENTITY = "[^"]+";/CODE_SIGN_IDENTITY = "-";/g' "$PBX"
-          sed -i '' -E 's/PROVISIONING_PROFILE_SPECIFIER = "[^"]+";/PROVISIONING_PROFILE_SPECIFIER = "";/g' "$PBX"
-          grep -n "DEVELOPMENT_TEAM\|CODE_SIGN" "$PBX" || true
+          grep -n "CODE_SIGN_STYLE\|DEVELOPMENT_TEAM" "$PBX" || true
+          flutter pub get
+          (cd macos && pod install) || true
+          PODS=macos/Pods/Pods.xcodeproj/project.pbxproj
+          if [ -f "$PODS" ]; then
+            sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' "$PODS"
+            sed -i '' -E 's/CODE_SIGN_IDENTITY = "[^"]+";/CODE_SIGN_IDENTITY = "-";/g' "$PODS"
+            sed -i '' -E 's/DEVELOPMENT_TEAM = [^;]+;//g' "$PODS"
+            grep -c "CODE_SIGN_IDENTITY = \"-\";" "$PODS" || true
+          fi
 
       - name: Flutter pub get
         working-directory: android/app
@@ -196,16 +201,21 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - name: Strip team signing (build unsigned)
+      - name: Prepare unsigned build (project already ad-hoc, patch Pods too)
         working-directory: android/app
         run: |
           set -eux
           PBX=macos/Runner.xcodeproj/project.pbxproj
-          sed -i '' -E 's/DEVELOPMENT_TEAM = [^;]+;//g' "$PBX"
-          sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' "$PBX"
-          sed -i '' -E 's/CODE_SIGN_IDENTITY = "[^"]+";/CODE_SIGN_IDENTITY = "-";/g' "$PBX"
-          sed -i '' -E 's/PROVISIONING_PROFILE_SPECIFIER = "[^"]+";/PROVISIONING_PROFILE_SPECIFIER = "";/g' "$PBX"
-          grep -n "DEVELOPMENT_TEAM\|CODE_SIGN" "$PBX" || true
+          grep -n "CODE_SIGN_STYLE\|DEVELOPMENT_TEAM" "$PBX" || true
+          flutter pub get
+          (cd macos && pod install) || true
+          PODS=macos/Pods/Pods.xcodeproj/project.pbxproj
+          if [ -f "$PODS" ]; then
+            sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' "$PODS"
+            sed -i '' -E 's/CODE_SIGN_IDENTITY = "[^"]+";/CODE_SIGN_IDENTITY = "-";/g' "$PODS"
+            sed -i '' -E 's/DEVELOPMENT_TEAM = [^;]+;//g' "$PODS"
+            grep -c "CODE_SIGN_IDENTITY = \"-\";" "$PODS" || true
+          fi
 
       - name: Flutter pub get
         working-directory: android/app
@@ -249,7 +259,7 @@ jobs:
       - name: Install Linux build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev liblzma-dev libblkid-dev xvfb imagemagick x11-utils x11-apps
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev liblzma-dev libblkid-dev xvfb imagemagick x11-utils x11-apps fonts-noto-cjk fonts-noto-color-emoji
 
       - name: Flutter pub get
         working-directory: android/app
