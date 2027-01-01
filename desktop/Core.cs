@@ -81,6 +81,14 @@ namespace LSApple
         public string Pin = "";
         public bool Encryption = true;
         public bool MinimizeToTray = true;
+        // 跟随系统启动（写 HKCU\...\Run）
+        public bool AutoStart = false;
+        // 静默启动：启动时不弹主窗口，直接驻留托盘
+        public bool SilentStart = false;
+        // 主窗口置顶（总在最前）
+        public bool AlwaysOnTop = false;
+        // 关掉窗口 / 缩到托盘时是否弹提示（气泡 + 提示音），默认不提示
+        public bool CloseTip = false;
         public bool SidebarCollapsed = false;
         public string Fingerprint = "";
         public List<string> Favorites = new List<string>();
@@ -111,6 +119,10 @@ namespace LSApple
                         s.Pin = Jx.Str(d, "pin");
                         s.Encryption = Jx.Bool(d, "encryption");
                         s.MinimizeToTray = Jx.Bool(d, "minimizeToTray");
+                        s.AutoStart = Jx.Bool(d, "autoStart");
+                        s.SilentStart = Jx.Bool(d, "silentStart");
+                        s.AlwaysOnTop = Jx.Bool(d, "alwaysOnTop");
+                        s.CloseTip = Jx.Bool(d, "closeTip");
                         s.SidebarCollapsed = Jx.Bool(d, "sidebarCollapsed");
                         s.Fingerprint = Jx.Str(d, "fingerprint");
                         double w = Jx.Lng(d, "w");
@@ -190,6 +202,10 @@ namespace LSApple
             sb.Append("  ").Append(Json.P("pin", Pin)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("encryption", Encryption)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("minimizeToTray", MinimizeToTray)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("autoStart", AutoStart)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("silentStart", SilentStart)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("alwaysOnTop", AlwaysOnTop)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("closeTip", CloseTip)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("sidebarCollapsed", SidebarCollapsed)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("fingerprint", Fingerprint)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("w", (long)Math.Round(W))).Append(",\r\n");

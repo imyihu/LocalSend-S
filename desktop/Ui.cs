@@ -147,6 +147,8 @@ namespace LSApple
         EllipseHelper _dot;
         TextBlock _serverState, _serverAddr, _recvDest; Button _btnOpenDest, _btnChangeDest;
         ToggleButton _swQuickSave, _swQuickSave2, _swCopyText, _swEncryption, _swRequirePin, _swTray;
+        ToggleButton _swAutoStart, _swSilent;
+        Button _btnTop;
         Border _incomingCard; TextBlock _incomingTitle, _incomingFrom; ItemsControl _incomingFileList;
         Button _btnDecline, _btnAccept;
         Border _recvProgressCard; ItemsControl _recvProgressList; Border _recvTipCard;
@@ -161,6 +163,9 @@ namespace LSApple
         bool _sideCollapsed;
         bool _autoSidebar;
         Grid _rowAlias, _rowPort, _rowDest; FrameworkElement _destStack; bool _rowsNarrow;
+
+        // 供 Program.Main 判断是否静默启动（启动时不弹窗口）
+        public bool SilentStart { get { return S != null && S.SilentStart; } }
 
         public Controller(Window win, string[] args)
         {
@@ -302,6 +307,9 @@ namespace LSApple
             _swEncryption = El<ToggleButton>("SwEncryption");
             _swRequirePin = El<ToggleButton>("SwRequirePin");
             _swTray = El<ToggleButton>("SwTray");
+            _swAutoStart = El<ToggleButton>("SwAutoStart");
+            _swSilent = El<ToggleButton>("SwSilent");
+            _btnTop = El<Button>("BtnTop");
             _incomingCard = El<Border>("IncomingCard");
             _incomingTitle = El<TextBlock>("IncomingTitle");
             _incomingFrom = El<TextBlock>("IncomingFrom");
@@ -364,9 +372,9 @@ namespace LSApple
             {
                 if (S.MinimizeToTray && _tray != null)
                 {
-                    PlayCue();
                     _win.Hide();
-                    _tray.ShowBalloonTip(1200, "LocalSend", "已缩到系统托盘，继续接收文件", Forms.ToolTipIcon.Info);
+                    _tray.Visible = true;
+                    // 缩到托盘同样静默：不弹通知气泡，也不响提示音
                 }
                 else _win.WindowState = WindowState.Minimized;
             };
@@ -1252,6 +1260,11 @@ namespace LSApple
             _swRequirePin.Unchecked += delegate { SetRequirePin(false); };
             _swTray.Checked += delegate { S.MinimizeToTray = true; S.Save(); };
             _swTray.Unchecked += delegate { S.MinimizeToTray = false; S.Save(); };
+            _swAutoStart.Checked += delegate { SetAutoStart(true); };
+            _swAutoStart.Unchecked += delegate { SetAutoStart(false); };
+            _swSilent.Checked += delegate { S.SilentStart = true; S.Save(); };
+            _swSilent.Unchecked += delegate { S.SilentStart = false; S.Save(); };
+            if (_btnTop != null) _btnTop.Click += delegate { SetAlwaysOnTop(!S.AlwaysOnTop); };
             _txtPin.TextChanged += delegate
             {
                 string t = "";
@@ -1311,8 +1324,68 @@ namespace LSApple
             {
                 S.Destination = dlg.SelectedPath;
                 S.Save();
+                // 同步回设置页的输入框：之前只刷新了接收页，输入框一直停在旧路径（看起来像"改了没生效"）
+                if (_txtDest != null) _txtDest.Text = S.Destination;
                 RefreshMe();
                 Toast("保存位置已更新");
+            }
+        }
+
+        // 开机自启动：写 HKCU\Software\Microsoft\Windows\CurrentVersion\Run，便携路径跟着 exe 走
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string RunValue = "LocalSendSimple";
+
+        void SetAutoStart(bool on)
+        {
+            if (_suspend) return;
+            S.AutoStart = on;
+            bool ok = true;
+            try
+            {
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, true))
+                {
+                    if (k == null) throw new Exception("无法打开注册表启动项");
+                    if (on)
+                    {
+                        string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                        k.SetValue(RunValue, "\"" + exe + "\"", Microsoft.Win32.RegistryValueKind.String);
+                    }
+                    else
+                    {
+                        k.DeleteValue(RunValue, false);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ok = false;
+                Diag.W("autostart failed: " + ex.Message);
+            }
+            if (!ok) S.AutoStart = false;
+            _swAutoStart.IsChecked = S.AutoStart;
+            S.Save();
+            Toast(ok ? (on ? "已设为开机自启动" : "已取消开机自启动") : "开机自启动设置失败");
+        }
+
+        void SetAlwaysOnTop(bool on)
+        {
+            if (_suspend) return;
+            S.AlwaysOnTop = on;
+            S.Save();
+            ApplyTopmost();
+            Toast(on ? "窗口已置顶，不会被其它窗口盖住" : "已取消窗口置顶");
+        }
+
+        void ApplyTopmost()
+        {
+            try { _win.Topmost = S.AlwaysOnTop; } catch { }
+            // 标题栏那枚图钉跟着状态走：置顶时常亮青色
+            if (_btnTop != null)
+            {
+                _btnTop.Foreground = new SolidColorBrush(S.AlwaysOnTop
+                    ? Color.FromRgb(0x0B, 0x98, 0x8F)
+                    : Color.FromRgb(0x1D, 0x1D, 0x1F));
+                _btnTop.ToolTip = S.AlwaysOnTop ? "已置顶，点击取消" : "窗口置顶（总在最前）";
             }
         }
 
@@ -1394,6 +1467,9 @@ namespace LSApple
             _swEncryption.IsChecked = S.Encryption;
             _swRequirePin.IsChecked = S.RequirePin;
             _swTray.IsChecked = S.MinimizeToTray;
+            _swAutoStart.IsChecked = S.AutoStart;
+            _swSilent.IsChecked = S.SilentStart;
+            ApplyTopmost();
             _pinRow.Visibility = S.RequirePin ? Visibility.Visible : Visibility.Collapsed;
             _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;
             _suspend = false;
@@ -1502,6 +1578,8 @@ namespace LSApple
             _meAddr.Text = "在线 · " + ip + ":" + S.Port;
             _serverAddr.Text = ip + ":" + S.Port;
             _recvDest.Text = S.Destination;
+            // 设置页的路径输入框也跟着走（用户正在输入时不覆盖），避免"提示改了、框里还是旧路径"
+            if (_txtDest != null && !_txtDest.IsKeyboardFocusWithin) _txtDest.Text = S.Destination;
             _netInfo.Text = ip + " · 端口 " + S.Port + (S.Encryption ? " · HTTPS" : " · HTTP");
             _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;
             bool running = _core.Server != null && _core.Server.Running;
@@ -1782,8 +1860,12 @@ namespace LSApple
             _win.Show();
             _win.WindowState = WindowState.Normal;
             _win.Activate();
-            _win.Topmost = true;
-            _win.Topmost = false;
+            // 用 Topmost 抖一下抢前台；但用户开了「窗口置顶」时不能把它关掉
+            if (!S.AlwaysOnTop)
+            {
+                _win.Topmost = true;
+                _win.Topmost = false;
+            }
 
             // 强制抢前台：第二次启动时窗口常常只是在后面闪一下
             try
@@ -1838,23 +1920,16 @@ namespace LSApple
             try
             {
                 SaveWindowState();
-                PlayCue();
                 _win.Hide();
-                if (_tray != null)
-                {
-                    _tray.Visible = true;
-                    _tray.ShowBalloonTip(1500, "LocalSend", "已退到后台，仍在接收文件；双击托盘图标可重新打开", Forms.ToolTipIcon.Info);
-                }
+                if (_tray != null) _tray.Visible = true;
+                // 退到后台完全静默：不弹 Windows 通知气泡，也不响提示音
             }
             catch { }
         }
 
-        // 退到后台时的提示音（柔和下行两音）
+        // 退到后台时的提示音已去掉（用户要求彻底静默），保留空实现避免其它调用点报错
         void PlayCue()
         {
-            if (_snd == null) return;
-            try { _snd.Play(); }
-            catch (Exception ex) { Diag.W("cue failed: " + ex.Message); }
         }
 
         // 真正退出（只从托盘菜单"退出"走这条路）
@@ -2075,6 +2150,37 @@ namespace LSApple
 
                 Window win = LoadWindow();
                 Controller c = new Controller(win, args);
+
+                // 静默启动：不进任务栏，窗口一显示就藏进托盘，双击托盘图标即可打开
+                Settings sset = Program.SettingsRef;
+                Log("silent check=" + (sset == null ? "null" : sset.SilentStart.ToString()) + " loaded=" + win.IsLoaded);
+                if (sset != null && sset.SilentStart)
+                {
+                    try
+                    {
+                        Action hideSilent = delegate
+                        {
+                            try
+                            {
+                                // 延迟一点再隐藏：窗口要在 Run() 完成首次显示之后才真的能被藏住，
+                                // 同时这里也不能再改 ShowInTaskbar（WPF 会重建句柄让窗口重新可见）
+                                win.Dispatcher.BeginInvoke(new Action(delegate
+                                {
+                                    try
+                                    {
+                                        win.Hide();
+                                        Log("silent start -> hidden to tray");
+                                    }
+                                    catch (Exception ex) { Log("silent hide failed " + ex.Message); }
+                                }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                            }
+                            catch (Exception ex) { Log("silent hide failed " + ex.Message); }
+                        };
+                        if (win.IsLoaded) hideSilent();
+                        else win.Loaded += delegate { hideSilent(); };
+                    }
+                    catch (Exception ex) { Log("silent setup failed " + ex.Message); }
+                }
 
                 app.Run(win);
             }
