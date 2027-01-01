@@ -4,11 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       take_screenshots:
-        description: "同时截三端运行截图"
+        description: "同时截运行截图"
+        type: boolean
+        default: true
+      build_ios:
+        description: "构建 iOS（未签名 ipa）"
+        type: boolean
+        default: true
+      build_macos:
+        description: "构建 macOS（arm64 + x64）"
         type: boolean
         default: true
       build_linux:
-        description: "同时构建 Linux 包"
+        description: "构建 Linux（tar.gz）"
         type: boolean
         default: true
 
@@ -18,6 +26,7 @@ env:
 
 jobs:
   ios:
+    if: ${{ inputs.build_ios }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -36,11 +45,11 @@ jobs:
         working-directory: android/app
         run: flutter pub get
 
-      - name: Build iOS (release, unsigned)
+      - name: Build iOS release (unsigned)
         working-directory: android/app
         run: flutter build ios --release --no-codesign
 
-      - name: Wrap unsigned .ipa
+      - name: Wrap unsigned ipa
         run: |
           set -e
           cd android/app/build/ios/iphoneos
@@ -67,16 +76,16 @@ jobs:
         if: ${{ inputs.take_screenshots }}
         continue-on-error: true
         run: |
-          set -x
-          DEVICE$(xcrun simctl list devices available | grep -E "iPhone (16|15)" | head -1 | sed -E 's/.*\((.*)\) \((.*)\)/\1/')
-          echo "device$DEVICE"
+          set -eux
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | head -1 | sed -E 's/.*\((.*)\) \(.*/\1/')
+          echo "device=$DEVICE"
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b || true
           xcrun simctl install "$DEVICE" android/app/build/ios/iphonesimulator/Runner.app
           xcrun simctl launch "$DEVICE" "$BUNDLE_ID" || true
-          sleep 12
+          sleep 14
           xcrun simctl io "$DEVICE" screenshot "$GITHUB_WORKSPACE/shot-ios.png"
-          ls -lh "$GITHUB_WORKSPACE"/shot-ios.png
+          ls -lh "$GITHUB_WORKSPACE/shot-ios.png"
 
       - name: Upload ios screenshot
         if: ${{ inputs.take_screenshots }}
@@ -87,45 +96,56 @@ jobs:
           if-no-files-found: warn
 
   macos_arm:
+    if: ${{ inputs.build_macos }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+
       - name: Flutter pub get
         working-directory: android/app
         run: flutter pub get
-      - name: Build macOS (release)
+
+      - name: Build macOS release
         working-directory: android/app
         run: flutter build macos --release
-      - name: Ad-hoc sign and zip
+
+      - name: Sign ad-hoc and zip
         run: |
-          set -e
-          APP="android/app/build/macos/Build/Products/Release/LocalSend S.app"
-          ls -la android/app/build/macos/Build/Products/Release/
-          codesign --force --deep --sign - "$APP" || true
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "$GITHUB_WORKSPACE/localsend-s-macos-arm64.zip"
+          set -eux
+          cd "android/app/build/macos/Build/Products/Release"
+          ls -la
+          APP_PATH="LocalSend S.app"
+          codesign --force --deep --sign - "$APP_PATH" || true
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$GITHUB_WORKSPACE/localsend-s-macos-arm64.zip"
           ls -lh "$GITHUB_WORKSPACE/localsend-s-macos-arm64.zip"
+
       - name: Upload macos arm64
         uses: actions/upload-artifact@v4
         with:
           name: macos-arm64
           path: localsend-s-macos-arm64.zip
+          if-no-files-found: error
+
       - name: Screenshot on macOS
         if: ${{ inputs.take_screenshots }}
         continue-on-error: true
         run: |
-          set -x
-          open "android/app/build/macos/Build/Products/Release/LocalSend S.app"
-          sleep 15
+          set -eux
+          open "android/app/build/macos/Build/Products/Release/LocalSend S.app" || true
+          sleep 16
           screencapture -x "$GITHUB_WORKSPACE/shot-macos.png"
-          ls -lh "$GITHUB_WORKSPACE"/shot-macos.png
+          ls -lh "$GITHUB_WORKSPACE/shot-macos.png"
+
       - name: Upload macos screenshot
         if: ${{ inputs.take_screenshots }}
         uses: actions/upload-artifact@v4
@@ -135,83 +155,106 @@ jobs:
           if-no-files-found: warn
 
   macos_intel:
+    if: ${{ inputs.build_macos }}
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-apple-darwin,aarch64-apple-darwin
+
       - name: Flutter pub get
         working-directory: android/app
         run: flutter pub get
-      - name: Build macOS (release)
+
+      - name: Build macOS release
         working-directory: android/app
         run: flutter build macos --release
-      - name: Ad-hoc sign and zip
+
+      - name: Sign ad-hoc and zip
         run: |
-          set -e
-          APP="android/app/build/macos/Build/Products/Release/LocalSend S.app"
-          ls -la android/app/build/macos/Build/Products/Release/
-          codesign --force --deep --sign - "$APP" || true
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "$GITHUB_WORKSPACE/localsend-s-macos-x64.zip"
+          set -eux
+          cd "android/app/build/macos/Build/Products/Release"
+          ls -la
+          APP_PATH="LocalSend S.app"
+          codesign --force --deep --sign - "$APP_PATH" || true
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$GITHUB_WORKSPACE/localsend-s-macos-x64.zip"
           ls -lh "$GITHUB_WORKSPACE/localsend-s-macos-x64.zip"
+
       - name: Upload macos x64
         uses: actions/upload-artifact@v4
         with:
           name: macos-x64
           path: localsend-s-macos-x64.zip
+          if-no-files-found: error
 
   linux:
     if: ${{ inputs.build_linux }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
       - uses: dtolnay/rust-toolchain@stable
+
       - name: Install Linux build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev liblzma-dev libblkid-dev xvfb imagemagick libegl1 libgles2
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev liblzma-dev libblkid-dev xvfb imagemagick x11-utils x11-apps
+
       - name: Flutter pub get
         working-directory: android/app
         run: flutter pub get
-      - name: Build Linux (release)
+
+      - name: Build Linux release
         working-directory: android/app
         run: flutter build linux --release
+
       - name: Package tarball
         run: |
-          set -e
+          set -eux
           cd android/app/build/linux/x64/release
           ls -la bundle
           tar -czf "$GITHUB_WORKSPACE/localsend-s-linux-x64.tar.gz" bundle
           ls -lh "$GITHUB_WORKSPACE/localsend-s-linux-x64.tar.gz"
+
       - name: Upload linux
         uses: actions/upload-artifact@v4
         with:
           name: linux-x64
           path: localsend-s-linux-x64.tar.gz
+          if-no-files-found: error
+
       - name: Screenshot on virtual display
         if: ${{ inputs.take_screenshots }}
         continue-on-error: true
         run: |
-          set -x
-          export DISPLAY:99
+          set -eux
+          export DISPLAY=:99
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export GDK_BACKEND=x11
           Xvfb :99 -screen 0 1360x900x24 &
           sleep 3
           cd android/app/build/linux/x64/release/bundle
-          ./localsend_app &
-          sleep 18
-          import -window root "$GITHUB_WORKSPACE/shot-linux.png"
-          ls -lh "$GITHUB_WORKSPACE"/shot-linux.png
+          ./localsend_app > /tmp/app.log 2>&1 &
+          sleep 22
+          cat /tmp/app.log || true
+          xwininfo -root -children || true
+          import -window root "$GITHUB_WORKSPACE/shot-linux.png" || xwd -root -silent -display :99 | convert xwd:- "$GITHUB_WORKSPACE/shot-linux.png"
+          ls -lh "$GITHUB_WORKSPACE/shot-linux.png"
+
       - name: Upload linux screenshot
         if: ${{ inputs.take_screenshots }}
         uses: actions/upload-artifact@v4
