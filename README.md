@@ -33,8 +33,6 @@
 
 在「发送」页把文件或文件夹直接拖到附近设备的卡片上，松手即开始传输——不用先选文件、再点发送按钮，也不用再弹二次确认框。拖到哪张卡就发给哪台设备，卡片会给出高亮反馈，下方同时出现进度条。
 
-<img src="docs/screenshots/drag-to-send.gif" width="620" alt="拖动到卡片自动发送">
-
 ## 一个「发送」按钮，不再按文件类型分入口
 
 以前安卓分「文件 / 媒体 / 剪贴板 / 文本 / 文件夹 / 应用」六个入口，Windows 分「选择文件 / 选择文件夹 / 发送文本」三个按钮，选之前还得先想清楚自己发的是什么。现在两端都收敛成一个「发送」按钮：
@@ -71,12 +69,6 @@
 | 发送 | 接收 | 设置 |
 |---|---|---|
 | <img src="docs/screenshots/desktop-send.png" width="280" alt="发送"> | <img src="docs/screenshots/desktop-receive.png" width="280" alt="接收"> | <img src="docs/screenshots/desktop-settings.png" width="280" alt="设置"> |
-
-**Android 版**（白底卡片、等线三角标记、底部标签栏）
-
-| 接收 | 发送 | 设置 |
-|---|---|---|
-| <img src="docs/screenshots/android-receive.png" width="230" alt="接收"> | <img src="docs/screenshots/android-send.png" width="230" alt="发送"> | <img src="docs/screenshots/android-settings.png" width="230" alt="设置"> |
 
 **iOS 版**（与安卓同一套界面代码，仅系统状态栏差异）
 

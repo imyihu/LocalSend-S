@@ -63,12 +63,6 @@ Every package lives in the latest release and is rebuilt with each version; sinc
 |---|---|---|
 | <img src="docs/screenshots/desktop-send.png" width="280" alt="Send"> | <img src="docs/screenshots/desktop-receive.png" width="280" alt="Receive"> | <img src="docs/screenshots/desktop-settings.png" width="280" alt="Settings"> |
 
-**Android** (white cards, hairline triangle markers, bottom tab bar)
-
-| Receive | Send | Settings |
-|---|---|---|
-| <img src="docs/screenshots/android-receive.png" width="230" alt="Receive"> | <img src="docs/screenshots/android-send.png" width="230" alt="Send"> | <img src="docs/screenshots/android-settings.png" width="230" alt="Settings"> |
-
 Screenshot files live in `docs/screenshots/` (`desktop-*.png`, `android-*.png`, `ios-*.png`, `macos-*.png`, `linux-*.png`).
 
 **iOS** (same UI code as Android, only the status bar differs)
@@ -92,8 +86,6 @@ Screenshot files live in `docs/screenshots/` (`desktop-*.png`, `android-*.png`, 
 ## Drag onto a card to send — no second confirmation
 
 On the **Send** page, drag a file or folder straight onto a nearby device card and release: the transfer starts immediately. No picking files first, no send button, no extra confirm dialog. Whichever card you drop on is the device that receives it — the card highlights and a progress row appears right below.
-
-<img src="docs/screenshots/drag-to-send.gif" width="620" alt="Drag onto a device card to send">
 
 ---
 
