@@ -168,7 +168,12 @@ jobs:
         run: |
           set -eux
           open "android/app/build/macos/Build/Products/Release/LocalSend S.app" || true
-          sleep 16
+          sleep 12
+          osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' || true
+          osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Allow" of window 1' || true
+          sleep 3
+          osascript -e 'tell application "System Events" to tell process "LocalSend S" to set size of window 1 to {980, 720}' || true
+          sleep 4
           screencapture -x "$GITHUB_WORKSPACE/shot-macos.png"
           ls -lh "$GITHUB_WORKSPACE/shot-macos.png"
 
