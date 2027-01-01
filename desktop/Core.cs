@@ -89,6 +89,8 @@ namespace LSApple
         public bool AlwaysOnTop = false;
         // 关掉窗口 / 缩到托盘时是否弹提示（气泡 + 提示音），默认不提示
         public bool CloseTip = false;
+        // 在资源管理器右键「发送到」菜单里放一个指向本程序的快捷方式，选中文件即可送进来
+        public bool SendToMenu = true;
         public bool SidebarCollapsed = false;
         public string Fingerprint = "";
         public List<string> Favorites = new List<string>();
@@ -123,6 +125,7 @@ namespace LSApple
                         s.SilentStart = Jx.Bool(d, "silentStart");
                         s.AlwaysOnTop = Jx.Bool(d, "alwaysOnTop");
                         s.CloseTip = Jx.Bool(d, "closeTip");
+                        s.SendToMenu = d.ContainsKey("sendToMenu") ? Jx.Bool(d, "sendToMenu") : true;
                         s.SidebarCollapsed = Jx.Bool(d, "sidebarCollapsed");
                         s.Fingerprint = Jx.Str(d, "fingerprint");
                         double w = Jx.Lng(d, "w");
@@ -206,6 +209,7 @@ namespace LSApple
             sb.Append("  ").Append(Json.P("silentStart", SilentStart)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("alwaysOnTop", AlwaysOnTop)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("closeTip", CloseTip)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("sendToMenu", SendToMenu)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("sidebarCollapsed", SidebarCollapsed)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("fingerprint", Fingerprint)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("w", (long)Math.Round(W))).Append(",\r\n");

@@ -935,9 +935,21 @@
                       </Grid.ColumnDefinitions>
                       <StackPanel Grid.Column="0" Margin="0,0,14,0">
                         <TextBlock Text="静默启动" Style="{StaticResource Row}"/>
-                        <TextBlock Text="启动时不弹窗口，只留一个托盘图标，需要时双击打开" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="启动时窗口不出现（不会闪一下），只留托盘图标，需要时双击打开" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
                       </StackPanel>
                       <ToggleButton x:Name="SwSilent" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="右键发送到" Style="{StaticResource Row}"/>
+                        <TextBlock Text="在资源管理器右键文件 → 发送到 里加一项，选中就直接送进来" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwSendTo" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
                     <Grid>

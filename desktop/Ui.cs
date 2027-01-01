@@ -147,7 +147,7 @@ namespace LSApple
         EllipseHelper _dot;
         TextBlock _serverState, _serverAddr, _recvDest; Button _btnOpenDest, _btnChangeDest;
         ToggleButton _swQuickSave, _swQuickSave2, _swCopyText, _swEncryption, _swRequirePin, _swTray;
-        ToggleButton _swAutoStart, _swSilent;
+        ToggleButton _swAutoStart, _swSilent, _swSendTo;
         Button _btnTop;
         Border _incomingCard; TextBlock _incomingTitle, _incomingFrom; ItemsControl _incomingFileList;
         Button _btnDecline, _btnAccept;
@@ -174,6 +174,11 @@ namespace LSApple
             Program.Current = this;
             S = Settings.Load();
             ApplyArgs(args);
+            // 资源管理器「发送到」/ 把文件拖到 exe 上时，命令行里是裸路径（没有开关）
+            foreach (string p in Program.ArgPaths(args))
+            {
+                if (!_autoPaths.Contains(p)) _autoPaths.Add(p);
+            }
             Program.SettingsRef = S;
             _core = new AppCore();
             _core.S = S;
@@ -209,6 +214,7 @@ namespace LSApple
             }
             if (!string.IsNullOrEmpty(_autoTo)) StartAutoSend();
             if (!string.IsNullOrEmpty(_dndTestPath)) StartDndTest();
+            EnsureSendTo();   // 便携目录换了的话，把「发送到」里的快捷方式指回当前 exe
         }
 
         // 测试用：--dndtest <文件> 等设备出现后模拟"拖到设备卡上直接发送"
@@ -309,6 +315,7 @@ namespace LSApple
             _swTray = El<ToggleButton>("SwTray");
             _swAutoStart = El<ToggleButton>("SwAutoStart");
             _swSilent = El<ToggleButton>("SwSilent");
+            _swSendTo = El<ToggleButton>("SwSendTo");
             _btnTop = El<Button>("BtnTop");
             _incomingCard = El<Border>("IncomingCard");
             _incomingTitle = El<TextBlock>("IncomingTitle");
@@ -1264,6 +1271,8 @@ namespace LSApple
             _swAutoStart.Unchecked += delegate { SetAutoStart(false); };
             _swSilent.Checked += delegate { S.SilentStart = true; S.Save(); };
             _swSilent.Unchecked += delegate { S.SilentStart = false; S.Save(); };
+            _swSendTo.Checked += delegate { SetSendTo(true); };
+            _swSendTo.Unchecked += delegate { SetSendTo(false); };
             if (_btnTop != null) _btnTop.Click += delegate { SetAlwaysOnTop(!S.AlwaysOnTop); };
             _txtPin.TextChanged += delegate
             {
@@ -1334,6 +1343,74 @@ namespace LSApple
         // 开机自启动：写 HKCU\Software\Microsoft\Windows\CurrentVersion\Run，便携路径跟着 exe 走
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string RunValue = "LocalSendSimple";
+
+        // ------------------------------------------------ 资源管理器右键「发送到」菜单
+        // 在 %APPDATA%\Microsoft\Windows\SendTo 里放一个指向本 exe 的快捷方式，
+        // 之后在资源管理器里右键任何文件/文件夹 → 发送到 → LocalSend 简约版，就能直接送进来
+        static string SendToDir { get { return Environment.GetFolderPath(Environment.SpecialFolder.SendTo); } }
+        static string SendToLink { get { return System.IO.Path.Combine(SendToDir, "LocalSend 简约版.lnk"); } }
+
+        static object MakeShortcut(string lnk)
+        {
+            Type t = Type.GetTypeFromProgID("WScript.Shell");
+            if (t == null) return null;
+            object shell = Activator.CreateInstance(t);
+            return t.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
+        }
+
+        static bool WriteSendToLink(bool create)
+        {
+            try
+            {
+                string lnk = SendToLink;
+                if (!create)
+                {
+                    if (File.Exists(lnk)) File.Delete(lnk);
+                    return true;
+                }
+                if (!Directory.Exists(SendToDir)) return false;
+                string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                object sc = MakeShortcut(lnk);
+                if (sc == null) return false;
+                Type st = sc.GetType();
+                st.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { exe });
+                st.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { System.IO.Path.GetDirectoryName(exe) });
+                st.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { "用 LocalSend 简约版发送这个文件" });
+                st.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { exe + ",0" });
+                st.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, sc, null);
+                return File.Exists(lnk);
+            }
+            catch (Exception ex) { Diag.W("sendto link failed: " + ex.Message); return false; }
+        }
+
+        void SetSendTo(bool on)
+        {
+            if (_suspend) return;
+            S.SendToMenu = on;
+            bool ok = WriteSendToLink(on);
+            if (!ok) S.SendToMenu = !on;          // 写失败就把开关状态还原，别让界面骗人
+            _swSendTo.IsChecked = S.SendToMenu;
+            S.Save();
+            Toast(ok ? (on ? "已加到右键「发送到」菜单" : "已从右键「发送到」菜单移除") : "「发送到」菜单设置失败");
+        }
+
+        // 便携版换了目录时，把已有的快捷方式指回当前 exe（不新增、不报错）
+        void EnsureSendTo()
+        {
+            if (S == null || !S.SendToMenu) return;
+            try
+            {
+                string lnk = SendToLink;
+                if (!File.Exists(lnk)) { WriteSendToLink(true); return; }
+                string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                object sc = MakeShortcut(lnk);
+                if (sc == null) return;
+                object target = sc.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, sc, null);
+                string cur = target == null ? "" : target.ToString();
+                if (!string.Equals(cur, exe, StringComparison.OrdinalIgnoreCase)) WriteSendToLink(true);
+            }
+            catch (Exception ex) { Diag.W("sendto ensure failed: " + ex.Message); }
+        }
 
         void SetAutoStart(bool on)
         {
@@ -1469,6 +1546,7 @@ namespace LSApple
             _swTray.IsChecked = S.MinimizeToTray;
             _swAutoStart.IsChecked = S.AutoStart;
             _swSilent.IsChecked = S.SilentStart;
+            _swSendTo.IsChecked = S.SendToMenu;
             ApplyTopmost();
             _pinRow.Visibility = S.RequirePin ? Visibility.Visible : Visibility.Collapsed;
             _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;
@@ -1904,7 +1982,17 @@ namespace LSApple
                     try
                     {
                         _showEvent.WaitOne();
-                        _win.Dispatcher.BeginInvoke(new Action(delegate { ShowMain(); }));
+                        _win.Dispatcher.BeginInvoke(new Action(delegate
+                        {
+                            // 第二个实例带来的「发送到」文件：先接过来，再显示窗口
+                            List<string> extra = Program.TakeHandoff();
+                            ShowMain();
+                            if (extra.Count > 0)
+                            {
+                                ShowPage(0);
+                                AddPaths(extra.ToArray());
+                            }
+                        }));
                     }
                     catch { }
                 }
@@ -2105,6 +2193,65 @@ namespace LSApple
             try { File.AppendAllText(LogFile, DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + "  " + msg + "\r\n", Encoding.UTF8); } catch { }
         }
 
+        // ------------------------------------------------ 资源管理器「发送到」/ 把文件拖到 exe 上
+        // 这两种方式启动程序时，命令行里是裸路径（"C:\a.txt" 或 "C:\文件夹"），没有 -- 开关。
+        public static string PendingOpenFile { get { return System.IO.Path.Combine(Paths.DataDir, "pending-open.txt"); } }
+
+        public static List<string> ArgPaths(string[] args)
+        {
+            List<string> list = new List<string>();
+            if (args == null) return list;
+            for (int i = 0; i < args.Length; i++)
+            {
+                string a = args[i] == null ? "" : args[i];
+                // 自己的开关连同它的取值一起跳过，别把取值当成文件
+                if (a == "--port" || a == "--alias" || a == "--send" || a == "--auto"
+                    || a == "--page" || a == "--data" || a == "--dndtest")
+                {
+                    i++;
+                    continue;
+                }
+                if (a.StartsWith("--", StringComparison.Ordinal)) continue;
+                string p = a.Trim('"', '\'');
+                try
+                {
+                    if (File.Exists(p) || Directory.Exists(p)) list.Add(p);
+                }
+                catch { }
+            }
+            return list;
+        }
+
+        // 已经有主程序在跑：这次的路径先写进交接文件，再叫醒主程序去读
+        public static void WriteHandoff(List<string> paths)
+        {
+            if (paths == null || paths.Count == 0) return;
+            try
+            {
+                Paths.Ensure();
+                File.AppendAllLines(PendingOpenFile, paths.ToArray(), Encoding.UTF8);
+            }
+            catch (Exception ex) { Log("handoff write " + ex.Message); }
+        }
+
+        public static List<string> TakeHandoff()
+        {
+            List<string> list = new List<string>();
+            try
+            {
+                if (!File.Exists(PendingOpenFile)) return list;
+                foreach (string line in File.ReadAllLines(PendingOpenFile, Encoding.UTF8))
+                {
+                    string p = line == null ? "" : line.Trim();
+                    if (p.Length == 0) continue;
+                    if (File.Exists(p) || Directory.Exists(p)) list.Add(p);
+                }
+                File.Delete(PendingOpenFile);
+            }
+            catch (Exception ex) { Log("handoff read " + ex.Message); }
+            return list;
+        }
+
         public static bool IsFavoriteStatic(string key)
         {
             Settings s = SettingsRef;
@@ -2126,6 +2273,9 @@ namespace LSApple
                     Log("UNHANDLED " + e.ExceptionObject);
                 };
 
+                // 「发送到」/ 拖到 exe 上带来的文件与文件夹
+                List<string> dropPaths = ArgPaths(args);
+
                 // 单实例：已经有主程序在跑，就把它的窗口叫到前台，自己直接退出
                 bool createdNew = true;
                 try
@@ -2136,6 +2286,7 @@ namespace LSApple
 
                 if (!createdNew)
                 {
+                    if (dropPaths.Count > 0) WriteHandoff(dropPaths);   // 把文件交接给已运行的实例
                     try { AllowSetForegroundWindow(-1); } catch { }   // ASFW_ANY：把前台权限交给已存在的实例
                     try
                     {
@@ -2146,43 +2297,24 @@ namespace LSApple
                 }
 
                 Application app = new Application();
-                app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+                // 退出统一走托盘「退出」：窗口 Close 时再显式 Shutdown。
+                // 换成 OnExplicitShutdown 之后，静默启动时压根不 Show 窗口也不会自己退出
+                app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
                 Window win = LoadWindow();
                 Controller c = new Controller(win, args);
+                app.MainWindow = win;
 
-                // 静默启动：不进任务栏，窗口一显示就藏进托盘，双击托盘图标即可打开
+                // 静默启动：从头就不显示窗口（以前是 Run 显示之后再 Hide，屏幕上会闪一下）
+                // 带着文件启动（发送到 / 拖到 exe）时照常显示窗口，否则用户看不到文件进队
                 Settings sset = Program.SettingsRef;
-                Log("silent check=" + (sset == null ? "null" : sset.SilentStart.ToString()) + " loaded=" + win.IsLoaded);
-                if (sset != null && sset.SilentStart)
-                {
-                    try
-                    {
-                        Action hideSilent = delegate
-                        {
-                            try
-                            {
-                                // 延迟一点再隐藏：窗口要在 Run() 完成首次显示之后才真的能被藏住，
-                                // 同时这里也不能再改 ShowInTaskbar（WPF 会重建句柄让窗口重新可见）
-                                win.Dispatcher.BeginInvoke(new Action(delegate
-                                {
-                                    try
-                                    {
-                                        win.Hide();
-                                        Log("silent start -> hidden to tray");
-                                    }
-                                    catch (Exception ex) { Log("silent hide failed " + ex.Message); }
-                                }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-                            }
-                            catch (Exception ex) { Log("silent hide failed " + ex.Message); }
-                        };
-                        if (win.IsLoaded) hideSilent();
-                        else win.Loaded += delegate { hideSilent(); };
-                    }
-                    catch (Exception ex) { Log("silent setup failed " + ex.Message); }
-                }
+                bool silent = sset != null && sset.SilentStart && dropPaths.Count == 0;
+                Log("silent check=" + (sset == null ? "null" : sset.SilentStart.ToString())
+                    + " drop=" + dropPaths.Count + " silent=" + silent);
+                if (silent) Log("silent start -> tray only (window not shown)");
+                else win.Show();
 
-                app.Run(win);
+                app.Run();
             }
             catch (Exception ex)
             {

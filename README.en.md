@@ -22,7 +22,8 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 - **Received text goes straight into the clipboard**: incoming text is still saved as a txt file, and its content is also copied to the local clipboard so you can paste it right away; both platforms can turn this off in Settings
 - **One minimal visual language**: white cards, hairline borders, right-aligned values, bottom tab bar, custom-drawn title bar — dark mode included
 - **White circular launcher icon**: the white plate is painted into the adaptive foreground layer so ROMs can't wash it out
-- **Launch at login / silent start**: two switches in Settings, both off by default. Launch at login registers the app in the Windows `Run` key and removes it again when switched off; silent start boots straight to a tray icon with no window — double-click the tray icon or the exe again to bring the window up
+- **Send To menu**: on by default — the app puts a "LocalSend Simple" entry into Explorer's right-click **Send To** menu, so picking files or folders there queues them straight away. It also works while the app sits in the tray: the window comes up and switches to the Send page
+- **Launch at login / silent start**: two switches in Settings, both off by default. Launch at login registers the app in the Windows `Run` key and removes it again when switched off; silent start never shows the window at all (no flash on screen), leaving just a tray icon — double-click the tray icon or the exe again to bring the window up
 - **Always on top**: a pin at the right end of the title bar; click it and the window stays above others (the pin turns teal), click again to release
 - **Fully silent in the background**: closing to the tray pops no Windows notification and plays no sound — just an icon in the tray, still receiving files
 - **Truly portable** (Windows): settings, alias and history live next to the executable, so copying the folder migrates everything
