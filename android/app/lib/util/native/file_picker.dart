@@ -290,12 +290,7 @@ Future<void> _pickText(BuildContext context, Ref ref) async {
 }
 
 Future<void> _pickClipboard(BuildContext context, Ref ref) async {
-  final data = await Clipboard.getData(Clipboard.kTextPlain);
-  if (data?.text != null) {
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: data!.text!));
-    return;
-  }
-
+  // 与桌面端同一套顺序：截图（图片）→ 复制的文件 → 文本
   final image = await Pasteboard.image;
   if (image != null) {
     // Adding temporary variable because Dart analyzer somehow doesn't properly downcast Uint8List? to Uint8List
@@ -315,7 +310,7 @@ Future<void> _pickClipboard(BuildContext context, Ref ref) async {
 
     final now = DateTime.now();
     final fileName =
-        'clipboard_${now.year}-${now.month.twoDigitString}-${now.day.twoDigitString}_${now.hour.twoDigitString}-${now.minute.twoDigitString}.$imageType';
+        '截图_${now.year}${now.month.twoDigitString}${now.day.twoDigitString}_${now.hour.twoDigitString}${now.minute.twoDigitString}${now.second.twoDigitString}.$imageType';
     ref
         .redux(selectedSendingFilesProvider)
         .dispatch(
@@ -354,6 +349,12 @@ Future<void> _pickClipboard(BuildContext context, Ref ref) async {
             },
           ),
         );
+    return;
+  }
+
+  final data = await Clipboard.getData(Clipboard.kTextPlain);
+  if (data?.text != null && data!.text!.trim().isNotEmpty) {
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: data.text!));
     return;
   }
 

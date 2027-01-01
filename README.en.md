@@ -16,7 +16,7 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 - **One Send button, not one entry per type**: the original Android app needs six entries (Files / Media / Clipboard / Text / Folder / Apps); here a single **Send** takes any number of files of any type and detects what they are
 - **Drag onto a device card to send**: drop files straight onto a nearby device card and the transfer starts — no picking files first, no send button, no confirm dialog
 - **Send text directly**: both apps have a "Paste clipboard and send" entry under the send area, and on Windows the area's right-click menu offers it too; you can also drag selected text from another app into the area (queued) or onto a device card (sent immediately). The receiver gets it as a txt file
-- **Clipboard screenshots send too**: take a screenshot, hit "Paste clipboard and send" and it is saved as a png into the queue; copied files on the clipboard work the same way
+- **Clipboard screenshots send too**: take a screenshot, hit "Paste clipboard and send" and both apps queue it as a png; copied files on the clipboard work the same way (order: screenshot → files → text)
 - **Tray "Pick files and send"** (Windows): the first item on the tray menu picks files, and if a device is already selected it sends immediately
 - **Long-press the launcher icon → "Send files"**: an Android launcher shortcut that opens the app right on the Send page
 - **One minimal visual language**: white cards, hairline borders, right-aligned values, bottom tab bar, custom-drawn title bar — dark mode included
@@ -31,7 +31,7 @@ The Android app used to offer six entries (Files / Media / Clipboard / Text / Fo
 - The file type is detected automatically from extension / MIME (image, video, audio, text, generic) — you never declare it
 - On Windows the drop area reads "Drag the files or text you want to send here, or click to choose" and dropping files onto it queues them too; phones can't be dragged into, so Android just says "Choose files"
 - Text has three routes: the "Paste clipboard and send" button under the drop area, the same item in the area's right-click menu, and dragging selected text into the area (queued) or onto a device card (sent immediately)
-- A screenshot or copied files on the clipboard go through the same button: screenshots are saved as png into the queue, and the button plus menu item grey out when the clipboard is empty
+- A screenshot or copied files on the clipboard go through the same button on both platforms: the clipboard is read as screenshot → files → text, screenshots are queued as png, and on Windows the button plus menu item grey out when the clipboard is empty
 - On Windows the tray icon menu also gained **"Pick files and send"**: pick your files, the window comes up, and if a device is already selected the transfer starts right away — otherwise the files wait in the queue for you to pick a device
 
 ## Download (prebuilt) from [Releases](https://github.com/imyihu/localsend-simple/releases/latest):
