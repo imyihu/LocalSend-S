@@ -1,13 +1,8 @@
 **中文** ｜ [English](README.en.md)
 
-# LocalSend 简约版
+# LocalSend S
 
-把开源 [LocalSend](https://github.com/localsend/localsend) 的 Windows / Android 客户端重做成简约界面，协议与功能不变，只重做视觉与交互。
-
-```
-desktop/   Windows 版：C# + WPF 外壳（对齐 LocalSend v2 协议）
-android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改皮 + 图标重做
-```
+基于 [LocalSend](https://github.com/localsend/localsend) 衍生的兼容原版的美化界面 + 优化操作，感谢原作者！
 
 ## 和原版不一样的地方
 
@@ -24,7 +19,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 - **收到的文本自动进剪贴板**：别人发来文本时，除了照常存成 txt，内容还会同时写进本机剪贴板，收到就能直接 Ctrl+V 粘贴；两端的设置里都能关掉这项
 - **一套简约视觉**：白底卡片、细线描边、值右对齐、底部标签栏、自绘标题栏，深色模式同样收敛
 - **白底圆形启动图标**：底色画进自适应图标前景层，避免部分 ROM 把白底洗掉、只剩一块圆盘
-- **右键「发送到」直接发**：设置里默认打开，会在资源管理器右键的「发送到」菜单里加一项「LocalSend 简约版」；选中文件或文件夹右键 → 发送到 → 就能直接进待发送。程序已经在托盘里运行时也照样收得到，会把窗口叫出来并切到发送页
+- **右键「发送到」直接发**：设置里默认打开，会在资源管理器右键的「发送到」菜单里加一项「LocalSend S」；选中文件或文件夹右键 → 发送到 → 就能直接进待发送。程序已经在托盘里运行时也照样收得到，会把窗口叫出来并切到发送页
 - **开机自启动 / 静默启动**：设置里两个开关，默认都不开。开启机自启动后随 Windows 一起进托盘（写注册表 `Run` 项，关掉即删除）；开静默启动后启动时窗口从头就不显示（屏幕上不会闪一下），只在托盘留一个图标，双击托盘图标或再次双击 exe 才把窗口叫出来
 - **窗口置顶**：标题栏右上角有个图钉，点一下窗口就总在最前，图钉变青色，再点取消
 - **退到后台完全静默**：关闭窗口或最小化到托盘时不弹 Windows 通知气泡、不响提示音，只在托盘留个图标继续接收文件
@@ -96,7 +91,7 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 ```powershell
 # 需要 Windows 自带的 .NET Framework 4.0.30319（Win10/11 默认都有）
 .\build.ps1
-# 产物：LocalSend 简约版.exe
+# 产物：LocalSend S.exe
 ```
 
 `build/` 放编译用的资源：`localsend.ico`（exe / 任务栏 / 托盘图标）、`logo.png`（标题栏小 logo）、
@@ -138,7 +133,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 
 | 路径 | 说明 |
 |---|---|
-| `app/lib/widget/simple/simple_ui.dart` | 简约版设计系统：`SimpleColors` / `SimpleText` / `SimpleCard` / `SimpleRow` / `SimpleSwitch` / `SimpleCheck` / `SimpleValueMarker` 等 |
+| `app/lib/widget/simple/simple_ui.dart` | LocalSend S 的设计系统：`SimpleColors` / `SimpleText` / `SimpleCard` / `SimpleRow` / `SimpleSwitch` / `SimpleCheck` / `SimpleValueMarker` 等 |
 | `app/lib/widget/simple/simple_tab_icon.dart` | 底部三个标签栏图标（24 视口手绘线条，同一光学网格、同一笔触） |
 | `app/lib/pages/tabs/*`、`app/lib/pages/home_page.dart` | 发送 / 接收 / 设置 / 历史页按桌面版版式重构；发送页空态收敛为「发送」+「粘贴剪贴板并发送」两个按钮 |
 | `app/android/app/src/main/res/mipmap-*` | 启动图标：白底 + 青色圆盘 + 白色箭头 |
@@ -154,6 +149,16 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 - 传统方形 `ic_launcher.png`：白圆角块（圆角 18%）+ 青盘；另有圆形版与快捷设置磁贴
 
 ---
+
+## 更新日志
+
+- **1.0.6** —— 发送页加「点卡片直接发」开关：点设备卡片是直接发送，还是先选中、再点「发送」确认，由你自己定；同时简化软件名称：项目、程序、窗口标题、「发送到」菜单统一叫 **LocalSend S**，设置页底部显示 `LocalSend S 1.0.6`，设备名默认按本机型号命名（如 `MSI MS-7B93`），端口默认 53317
+- **1.0.5** —— 资源管理器右键「发送到」能传文件了；静默启动不再闪一下窗口
+- **1.0.4** —— 设置里新增开机自启动、静默启动；标题栏加窗口置顶；退到后台完全静默（不弹通知、不响提示）
+- **1.0.3** —— 修复 Windows 任务栏/托盘图标黑块；安卓长按图标直达文件选择器
+- **1.0.2** —— Windows 任务栏右键加「粘贴剪贴板并发送」；安卓长按图标发送剪贴板内容
+- **1.0.1** —— 发送页六类入口合成一个「发送」按钮，拖入即自动识别类型；任务栏右键「选择文件并发送」
+- **1.0.0** —— 首个版本
 
 ## 许可
 

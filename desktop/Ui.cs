@@ -155,6 +155,8 @@ namespace LSApple
         Button _btnClearHistory; Border _historyEmpty; ItemsControl _historyList;
         TextBox _txtAlias, _txtPort, _txtDest, _txtPin; Button _btnBrowseDest2; Grid _pinRow;
         TextBlock _netInfo; Button _btnRestart; TextBlock _versionText;
+        // 设置页最下方显示的软件版本号；发版时改这一处
+        public const string AppVersion = "1.0.6";
         Border _toast; TextBlock _toastText;
         Border _rootBorder;
         ColumnDefinition _sideCol; Grid _sideHead; Button _btnCollapse; System.Windows.Shapes.Path _chev;
@@ -214,6 +216,7 @@ namespace LSApple
             }
             if (!string.IsNullOrEmpty(_autoTo)) StartAutoSend();
             if (!string.IsNullOrEmpty(_dndTestPath)) StartDndTest();
+            EnsureNameMigration();   // 改名后第一次启动：清掉旧名字的「发送到」快捷方式与自启动项
             EnsureSendTo();   // 便携目录换了的话，把「发送到」里的快捷方式指回当前 exe
         }
 
@@ -1254,7 +1257,7 @@ namespace LSApple
             _sendIncomingHint.Visibility = Visibility.Visible;
             if (!_win.IsVisible)
             {
-                if (_tray != null) _tray.ShowBalloonTip(2500, "LocalSend", ses.Title + " 想发送文件给你", Forms.ToolTipIcon.Info);
+                if (_tray != null) _tray.ShowBalloonTip(2500, "LocalSend S", ses.Title + " 想发送文件给你", Forms.ToolTipIcon.Info);
             }
         }
 
@@ -1354,13 +1357,15 @@ namespace LSApple
 
         // 开机自启动：写 HKCU\Software\Microsoft\Windows\CurrentVersion\Run，便携路径跟着 exe 走
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        const string RunValue = "LocalSendSimple";
+        const string RunValue = "LocalSendS";
+        // 改名前的旧值，启动时顺手清掉，避免注册表里留两个同名程序的启动项
+        const string RunValueOld = "LocalSendSimple";
 
         // ------------------------------------------------ 资源管理器右键「发送到」菜单
         // 在 %APPDATA%\Microsoft\Windows\SendTo 里放一个指向本 exe 的快捷方式，
-        // 之后在资源管理器里右键任何文件/文件夹 → 发送到 → LocalSend 简约版，就能直接送进来
+        // 之后在资源管理器里右键任何文件/文件夹 → 发送到 → LocalSend S，就能直接送进来
         static string SendToDir { get { return Environment.GetFolderPath(Environment.SpecialFolder.SendTo); } }
-        static string SendToLink { get { return System.IO.Path.Combine(SendToDir, "LocalSend 简约版.lnk"); } }
+        static string SendToLink { get { return System.IO.Path.Combine(SendToDir, "LocalSend S.lnk"); } }
 
         static object MakeShortcut(string lnk)
         {
@@ -1387,7 +1392,7 @@ namespace LSApple
                 Type st = sc.GetType();
                 st.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { exe });
                 st.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { System.IO.Path.GetDirectoryName(exe) });
-                st.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { "用 LocalSend 简约版发送这个文件" });
+                st.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { "用 LocalSend S 发送这个文件" });
                 st.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { exe + ",0" });
                 st.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, sc, null);
                 return File.Exists(lnk);
@@ -1415,6 +1420,30 @@ namespace LSApple
             if (_cardSendHint != null) _cardSendHint.Text = on ? "点卡片直接发" : "点卡片先选中";
             RefreshState();
             Toast(on ? "点设备卡片直接发送" : "点设备卡片只选设备，再点「发送」确认");
+        }
+
+        // 软件从「LocalSend 简约版」改名为「LocalSend S」：清掉旧名字留下的
+        // 「发送到」快捷方式与开机自启动项，免得资源管理器菜单和注册表里各留一份
+        static void EnsureNameMigration()
+        {
+            try
+            {
+                string[] olds = { "LocalSend 简约版.lnk", "LocalSend 简约版 (2).lnk", "localsend-simple.lnk" };
+                foreach (string name in olds)
+                {
+                    string p = System.IO.Path.Combine(SendToDir, name);
+                    if (File.Exists(p)) File.Delete(p);
+                }
+            }
+            catch (Exception ex) { Diag.W("old sendto cleanup failed: " + ex.Message); }
+            try
+            {
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, true))
+                {
+                    if (k != null) k.DeleteValue(RunValueOld, false);
+                }
+            }
+            catch { }
         }
 
         // 便携版换了目录时，把已有的快捷方式指回当前 exe（不新增、不报错）
@@ -1448,6 +1477,7 @@ namespace LSApple
                     if (on)
                     {
                         string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                        k.DeleteValue(RunValueOld, false);
                         k.SetValue(RunValue, "\"" + exe + "\"", Microsoft.Win32.RegistryValueKind.String);
                     }
                     else
@@ -1574,7 +1604,7 @@ namespace LSApple
             if (_cardSendHint != null) _cardSendHint.Text = S.SendOnCardClick ? "点卡片直接发" : "点卡片先选中";
             ApplyTopmost();
             _pinRow.Visibility = S.RequirePin ? Visibility.Visible : Visibility.Collapsed;
-            _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;
+            _versionText.Text = "LocalSend S " + AppVersion;
             _suspend = false;
         }
 
@@ -1684,7 +1714,7 @@ namespace LSApple
             // 设置页的路径输入框也跟着走（用户正在输入时不覆盖），避免"提示改了、框里还是旧路径"
             if (_txtDest != null && !_txtDest.IsKeyboardFocusWithin) _txtDest.Text = S.Destination;
             _netInfo.Text = ip + " · 端口 " + S.Port + (S.Encryption ? " · HTTPS" : " · HTTP");
-            _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;
+            _versionText.Text = "LocalSend S " + AppVersion;
             bool running = _core.Server != null && _core.Server.Running;
             _dot.Set(running ? Color.FromRgb(0x34, 0xC7, 0x59) : Color.FromRgb(0xFF, 0x3B, 0x30));
             _serverState.Text = running ? "接收服务已开启" : "接收服务未启动";
@@ -1920,7 +1950,7 @@ namespace LSApple
                 _trayIcon = new System.Drawing.Icon(new MemoryStream(ico), traySize);
                 Diag.W("tray icon frame=" + _trayIcon.Width + "x" + _trayIcon.Height + " requested=" + traySize.Width);
                 _tray.Icon = _trayIcon;
-                _tray.Text = "LocalSend";
+                _tray.Text = "LocalSend S";
                 Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
                 menu.Items.Add("选择文件并发送", null, delegate { TrayPickAndSend(); });
                 Forms.ToolStripMenuItem trayPaste = new Forms.ToolStripMenuItem("粘贴剪切板并发送");
@@ -2344,7 +2374,7 @@ namespace LSApple
             catch (Exception ex)
             {
                 Log("FATAL " + ex);
-                MessageBox.Show(ex.ToString(), "LocalSend 启动失败");
+                MessageBox.Show(ex.ToString(), "LocalSend S 启动失败");
             }
         }
 

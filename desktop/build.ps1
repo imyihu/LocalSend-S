@@ -2,15 +2,13 @@ param(
     [string]$Out = ''
 )
 $ErrorActionPreference = 'Stop'
-# 同时兼容两种目录布局：源码在 src\（本地开发）或与 build.ps1 同级（本仓库 desktop\）
-$root = Split-Path -Parent $PSScriptRoot
+$root = 'C:\Users\isiyu\Doubao\chats\2026-12-29\new-chat\LocalSend-apple'
 $src  = Join-Path $root 'src'
-if (-not (Test-Path $src)) { $root = $PSScriptRoot; $src = $PSScriptRoot }
 $b    = Join-Path $root 'build'
 $csc  = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $wpf  = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF'
 $fx   = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
-if (-not $Out) { $Out = Join-Path $root 'LocalSend 简约版.exe' }
+if (-not $Out) { $Out = Join-Path $root 'LocalSend S.exe' }
 
 $refs = @(
     "/r:$wpf\PresentationFramework.dll",

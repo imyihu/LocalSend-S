@@ -164,12 +164,102 @@ namespace LSApple
 
             if (!loaded) ImportLocalSend(s);
 
-            if (string.IsNullOrEmpty(s.Alias)) s.Alias = Environment.MachineName;
+            if (string.IsNullOrEmpty(s.Alias)) s.Alias = DeviceDefaultName();
             if (string.IsNullOrEmpty(s.Destination) || !Directory.Exists(s.Destination))
                 s.Destination = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
             if (string.IsNullOrEmpty(s.Fingerprint)) s.Fingerprint = Util.RandHex(16);
             if (s.History.Count > 300) s.History.RemoveRange(0, s.History.Count - 300);
             return s;
+        }
+
+        // 默认设备名按本机型号取（品牌 + 型号），读到 BIOS 占位值就退回计算机名。
+        // 例：Micro-Star MS-7B93 -> "MSI MS-7B93"；LENOVO 20XW -> "Lenovo 20XW"。
+        static string DeviceDefaultName()
+        {
+            string manu = "", model = "", family = "";
+            try
+            {
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"))
+                {
+                    if (k != null)
+                    {
+                        manu = ((k.GetValue("SystemManufacturer") as string) ?? "").Trim();
+                        model = ((k.GetValue("SystemProductName") as string) ?? "").Trim();
+                        family = ((k.GetValue("SystemFamily") as string) ?? "").Trim();
+                    }
+                }
+            }
+            catch { }
+
+            if (JunkName(manu)) manu = "";
+            if (JunkName(model)) model = "";
+            if (JunkName(family)) family = "";
+
+            // 型号是占位值时，族名往往更像机型（部分商务本把机型写在 SystemFamily）
+            if (model.Length == 0 && family.Length > 0) model = family;
+            if (model.Length == 0) return Environment.MachineName;
+
+            string brand = BrandName(manu);
+            string name = model;
+            if (brand.Length > 0 && model.IndexOf(brand, StringComparison.OrdinalIgnoreCase) < 0)
+                name = brand + " " + model;
+            if (name.Length > 48) name = name.Substring(0, 48).Trim();
+            return name;
+        }
+
+        // BIOS 里这些是厂商没填时留下的占位文本，不能当型号用
+        static bool JunkName(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return true;
+            string s = v.Trim().ToLowerInvariant();
+            switch (s)
+            {
+                case "system product name":
+                case "system version":
+                case "system family":
+                case "to be filled by o.e.m.":
+                case "to be filled by oem":
+                case "default string":
+                case "oem":
+                case "not specified":
+                case "unknown":
+                case "none":
+                    return true;
+            }
+            return s.Length < 2;
+        }
+
+        // 厂商全称归一成常见短名，方便和型号拼在一起
+        static string BrandName(string manu)
+        {
+            string m = (manu ?? "").ToLowerInvariant();
+            if (m.Length == 0) return "";
+            if (m.Contains("micro-star") || m.Contains("msi")) return "MSI";
+            if (m.Contains("asustek") || m.Contains("asus")) return "ASUS";
+            if (m.Contains("lenovo")) return "Lenovo";
+            if (m.Contains("thinkpad")) return "ThinkPad";
+            if (m.Contains("dell")) return "Dell";
+            if (m.Contains("hewlett") || m == "hp" || m.Contains("hp inc")) return "HP";
+            if (m.Contains("huawei")) return "HUAWEI";
+            if (m.Contains("honor")) return "HONOR";
+            if (m.Contains("gigabyte")) return "GIGABYTE";
+            if (m.Contains("acer")) return "Acer";
+            if (m.Contains("toshiba") || m.Contains("dynabook")) return "TOSHIBA";
+            if (m.Contains("samsung")) return "Samsung";
+            if (m.Contains("razer")) return "Razer";
+            if (m.Contains("apple")) return "Apple";
+            if (m.Contains("microsoft")) return "Microsoft";
+            if (m.Contains("xiaomi") || m.Contains("redmi")) return "Xiaomi";
+            if (m.Contains("mechrevo") || m.Contains("机械革命")) return "MECHREVO";
+            if (m.Contains("hasee") || m.Contains("神舟")) return "Hasee";
+            if (m.Contains("chuwi")) return "CHUWI";
+            // 其它厂商：去掉公司后缀，取第一个词
+            string clean = manu.Replace("Inc.", "").Replace("INC.", "").Replace("Corporation", "")
+                              .Replace("Co., Ltd.", "").Replace("Co.,Ltd.", "").Replace("COMPUTER INC.", "")
+                              .Replace("Computer Inc.", "").Replace("Ltd.", "").Replace(",", " ").Trim();
+            int sp = clean.IndexOf(' ');
+            if (sp > 0) clean = clean.Substring(0, sp);
+            return clean;
         }
 
         static void ImportLocalSend(Settings s)
