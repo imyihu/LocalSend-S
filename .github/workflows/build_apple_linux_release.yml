@@ -41,6 +41,11 @@ jobs:
         with:
           targets: aarch64-apple-ios,x86_64-apple-ios
 
+      - name: Use newest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
       - name: Flutter pub get
         working-directory: android/app
         run: flutter pub get
@@ -111,6 +116,22 @@ jobs:
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
+      - name: Use newest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Strip team signing (build unsigned)
+        working-directory: android/app
+        run: |
+          set -eux
+          PBX=macos/Runner.xcodeproj/project.pbxproj
+          sed -i '' -E 's/DEVELOPMENT_TEAM = [^;]+;//g' "$PBX"
+          sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' "$PBX"
+          sed -i '' -E 's/CODE_SIGN_IDENTITY = "[^"]+";/CODE_SIGN_IDENTITY = "-";/g' "$PBX"
+          sed -i '' -E 's/PROVISIONING_PROFILE_SPECIFIER = "[^"]+";/PROVISIONING_PROFILE_SPECIFIER = "";/g' "$PBX"
+          grep -n "DEVELOPMENT_TEAM\|CODE_SIGN" "$PBX" || true
+
       - name: Flutter pub get
         working-directory: android/app
         run: flutter pub get
@@ -169,6 +190,22 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-apple-darwin,aarch64-apple-darwin
+
+      - name: Use newest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Strip team signing (build unsigned)
+        working-directory: android/app
+        run: |
+          set -eux
+          PBX=macos/Runner.xcodeproj/project.pbxproj
+          sed -i '' -E 's/DEVELOPMENT_TEAM = [^;]+;//g' "$PBX"
+          sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' "$PBX"
+          sed -i '' -E 's/CODE_SIGN_IDENTITY = "[^"]+";/CODE_SIGN_IDENTITY = "-";/g' "$PBX"
+          sed -i '' -E 's/PROVISIONING_PROFILE_SPECIFIER = "[^"]+";/PROVISIONING_PROFILE_SPECIFIER = "";/g' "$PBX"
+          grep -n "DEVELOPMENT_TEAM\|CODE_SIGN" "$PBX" || true
 
       - name: Flutter pub get
         working-directory: android/app
