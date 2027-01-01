@@ -55,6 +55,8 @@ android/   Android 版：localsend 1.19.2 工程（Flutter + Rust），前端改
 | Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，约 19.8 MB，白底青盘启动图标 |
 | Android（共存版） | `localsend-simple-arm64-coexist.apk` | 包名带 `.s` 后缀：`org.localsend.localsend_app.s`，桌面名字显示 **LocalSend S**。**包名不同，可与原版/旧版同时装在同一台手机上**（其余界面、功能、协议完全一致） |
 
+两条安卓包在 [v1.0.3](https://github.com/imyihu/localsend-simple/releases/tag/v1.0.3) 发行版里（v1.0.4 只更新了 Windows 端，安卓安装包没有改动），Windows 包取最新版即可。
+
 ## 截图
 
 **Windows 版**（自绘标题栏、左侧四页签、值右对齐）

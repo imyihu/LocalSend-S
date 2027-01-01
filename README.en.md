@@ -46,6 +46,8 @@ The Android app used to offer six entries (Files / Media / Clipboard / Text / Fo
 | Android | `localsend-simple-arm64.apk` | arm64-v8a only, white plate + teal disc launcher icon |
 | Android (coexisting) | `localsend-simple-arm64-coexist.apk` | Package name carries a `.s` suffix: `org.localsend.localsend_app.s`, launcher name shows **LocalSend S**. **Different package name, so it installs side by side with the original / older build on the same phone** (UI, features and protocol are identical) |
 
+Both Android APKs live in the [v1.0.3](https://github.com/imyihu/localsend-simple/releases/tag/v1.0.3) release (v1.0.4 only touched the Windows side, the APKs are unchanged); take the Windows archive from the latest release.
+
 ## Screenshots
 
 **Windows** (custom-drawn title bar, four entries on the left, right-aligned values)
