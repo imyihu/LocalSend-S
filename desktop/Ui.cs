@@ -955,10 +955,13 @@ namespace LSApple
 
         void ToggleDevice(DeviceVm vm)
         {
-            if (_selected.Contains(vm.Peer.Key)) _selected.Remove(vm.Peer.Key);
+            bool wasSelected = _selected.Contains(vm.Peer.Key);
+            if (wasSelected) _selected.Remove(vm.Peer.Key);
             else _selected.Add(vm.Peer.Key);
             vm.IsSelected = _selected.Contains(vm.Peer.Key);
             RefreshState();
+            // 待发送里已经有文件时，点设备卡片就等于"发给它"，不用再点上面的发送按钮
+            if (!wasSelected && _files.Count > 0) DoSend();
         }
 
         public void AddPaths(string[] paths)
@@ -1035,7 +1038,7 @@ namespace LSApple
             }
             else
             {
-                _sendSummary.Text = _files.Count + " 个文件 · " + Util.Human(total) + (nSel > 0 ? " · 已选 " + nSel + " 台设备" : " · 请点选设备");
+                _sendSummary.Text = _files.Count + " 个文件 · " + Util.Human(total) + (nSel > 0 ? " · 已选 " + nSel + " 台设备" : " · 点下方设备卡片直接发");
                 _btnSend.IsEnabled = true;
             }
             _deviceEmpty.Visibility = _devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
