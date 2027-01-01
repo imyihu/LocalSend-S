@@ -15,6 +15,7 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 
 - **One Send button, not one entry per type**: the original Android app needs six entries (Files / Media / Clipboard / Text / Folder / Apps); here a single **Send** takes any number of files of any type and detects what they are
 - **Drag onto a device card to send**: drop files straight onto a nearby device card and the transfer starts — no picking files first, no send button, no confirm dialog
+- **Click to send, or confirm first — your call**: the "Nearby devices" row on the Send page carries a small switch (on by default). Switch on, and clicking a device card sends the queued files immediately; switch off, and a click only selects that device — you then press **Send** to confirm, which is handy if you'd rather not risk a mis-click
 - **Send text directly**: both apps have a "Paste clipboard and send" entry under the send area, and on Windows the area's right-click menu offers it too; you can also drag selected text from another app into the area (queued) or onto a device card (sent immediately). The receiver gets it as a txt file
 - **Clipboard screenshots send too**: take a screenshot, hit "Paste clipboard and send" and both apps queue it as a png; copied files on the clipboard work the same way (order: screenshot → files → text)
 - **Tray "Pick files and send" / "Paste clipboard and send"** (Windows): the tray menu can pick files, or pull the clipboard (screenshot / files / text) straight into the queue; if a device is already selected it sends immediately

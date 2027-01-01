@@ -138,7 +138,7 @@ namespace LSApple
         RadioButton _navSend, _navReceive, _navHistory, _navSettings;
         TextBlock _meAlias, _meAddr;
         Grid _pageSend, _pageReceive, _pageHistory, _pageSettings;
-        TextBlock _sendSub, _sendSummary; Button _btnSend, _btnPasteClip;
+        TextBlock _sendSub, _sendSummary, _cardSendHint; Button _btnSend, _btnPasteClip;
         Border _dropCard;
         Border _filesCard; TextBlock _filesTitle; Button _btnClearFiles; ItemsControl _fileList;
         TextBlock _scanHint; Button _btnManual; Border _deviceEmpty; ItemsControl _deviceList;
@@ -147,7 +147,7 @@ namespace LSApple
         EllipseHelper _dot;
         TextBlock _serverState, _serverAddr, _recvDest; Button _btnOpenDest, _btnChangeDest;
         ToggleButton _swQuickSave, _swQuickSave2, _swCopyText, _swEncryption, _swRequirePin, _swTray;
-        ToggleButton _swAutoStart, _swSilent, _swSendTo;
+        ToggleButton _swAutoStart, _swSilent, _swSendTo, _swCardSend;
         Button _btnTop;
         Border _incomingCard; TextBlock _incomingTitle, _incomingFrom; ItemsControl _incomingFileList;
         Button _btnDecline, _btnAccept;
@@ -286,6 +286,7 @@ namespace LSApple
             _pageSettings = El<Grid>("PageSettings");
             _sendSub = El<TextBlock>("SendSub");
             _sendSummary = El<TextBlock>("SendSummary");
+            _cardSendHint = El<TextBlock>("CardSendHint");
             _btnSend = El<Button>("BtnSend");
             _btnPasteClip = El<Button>("BtnPasteClip");
             _dropCard = El<Border>("DropCard");
@@ -316,6 +317,7 @@ namespace LSApple
             _swAutoStart = El<ToggleButton>("SwAutoStart");
             _swSilent = El<ToggleButton>("SwSilent");
             _swSendTo = El<ToggleButton>("SwSendTo");
+            _swCardSend = El<ToggleButton>("SwCardSend");
             _btnTop = El<Button>("BtnTop");
             _incomingCard = El<Border>("IncomingCard");
             _incomingTitle = El<TextBlock>("IncomingTitle");
@@ -961,7 +963,12 @@ namespace LSApple
             vm.IsSelected = _selected.Contains(vm.Peer.Key);
             RefreshState();
             // 待发送里已经有文件时，点设备卡片就等于"发给它"，不用再点上面的发送按钮
-            if (!wasSelected && _files.Count > 0) DoSend();
+            // 用户在发送页把「点卡片直接发」关掉后，点卡片只算选中，还要再点一次「发送」确认
+            if (!wasSelected && _files.Count > 0)
+            {
+                if (S.SendOnCardClick) DoSend();
+                else Toast("已选中 " + vm.Alias + "，点「发送」开始");
+            }
         }
 
         public void AddPaths(string[] paths)
@@ -1038,7 +1045,7 @@ namespace LSApple
             }
             else
             {
-                _sendSummary.Text = _files.Count + " 个文件 · " + Util.Human(total) + (nSel > 0 ? " · 已选 " + nSel + " 台设备" : " · 点下方设备卡片直接发");
+                _sendSummary.Text = _files.Count + " 个文件 · " + Util.Human(total) + (nSel > 0 ? " · 已选 " + nSel + " 台设备" + (S.SendOnCardClick ? "" : "，点「发送」开始") : (S.SendOnCardClick ? " · 点下方设备卡片直接发" : " · 点下方卡片选设备"));
                 _btnSend.IsEnabled = true;
             }
             _deviceEmpty.Visibility = _devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1276,6 +1283,8 @@ namespace LSApple
             _swSilent.Unchecked += delegate { S.SilentStart = false; S.Save(); };
             _swSendTo.Checked += delegate { SetSendTo(true); };
             _swSendTo.Unchecked += delegate { SetSendTo(false); };
+            _swCardSend.Checked += delegate { SetCardSend(true); };
+            _swCardSend.Unchecked += delegate { SetCardSend(false); };
             if (_btnTop != null) _btnTop.Click += delegate { SetAlwaysOnTop(!S.AlwaysOnTop); };
             _txtPin.TextChanged += delegate
             {
@@ -1395,6 +1404,17 @@ namespace LSApple
             _swSendTo.IsChecked = S.SendToMenu;
             S.Save();
             Toast(ok ? (on ? "已加到右键「发送到」菜单" : "已从右键「发送到」菜单移除") : "「发送到」菜单设置失败");
+        }
+
+        // 发送页上的「点卡片直接发」开关：开着点卡片即发，关掉点卡片只选中、再点上面的发送确认
+        void SetCardSend(bool on)
+        {
+            if (_suspend) return;
+            S.SendOnCardClick = on;
+            S.Save();
+            if (_cardSendHint != null) _cardSendHint.Text = on ? "点卡片直接发" : "点卡片先选中";
+            RefreshState();
+            Toast(on ? "点设备卡片直接发送" : "点设备卡片只选设备，再点「发送」确认");
         }
 
         // 便携版换了目录时，把已有的快捷方式指回当前 exe（不新增、不报错）
@@ -1550,6 +1570,8 @@ namespace LSApple
             _swAutoStart.IsChecked = S.AutoStart;
             _swSilent.IsChecked = S.SilentStart;
             _swSendTo.IsChecked = S.SendToMenu;
+            if (_swCardSend != null) _swCardSend.IsChecked = S.SendOnCardClick;
+            if (_cardSendHint != null) _cardSendHint.Text = S.SendOnCardClick ? "点卡片直接发" : "点卡片先选中";
             ApplyTopmost();
             _pinRow.Visibility = S.RequirePin ? Visibility.Visible : Visibility.Collapsed;
             _versionText.Text = "LocalSend 简约版 · 协议 v2 · " + S.Port;

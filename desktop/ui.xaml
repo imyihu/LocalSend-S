@@ -539,7 +539,13 @@
 
                 <!-- 附近设备 -->
                 <Grid Margin="0,4,0,9">
-                  <TextBlock Text="附近设备" Style="{StaticResource Section}"/>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="附近设备" Style="{StaticResource Section}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CardSendHint" Text="点卡片直接发" FontSize="11" Foreground="#A1A1A6" Margin="11,0,0,0" VerticalAlignment="Center"
+                               ToolTip="开着：待发送里有文件时，点下方设备卡片就直接发出；关掉：点卡片只算选中设备，还要再点上面的「发送」确认一次"/>
+                    <ToggleButton x:Name="SwCardSend" Style="{StaticResource Switch}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                  ToolTip="开着：点设备卡片直接发送；关掉：点卡片只选中，再点「发送」确认"/>
+                  </StackPanel>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <TextBlock x:Name="ScanHint" Text="正在搜索…" FontSize="11" Foreground="#A1A1A6" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <Button x:Name="BtnManual" Style="{StaticResource Link}" Content="手动添加 IP"/>
