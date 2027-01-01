@@ -280,13 +280,16 @@ jobs:
           cd android/app/build/linux/x64/release
           ls -la bundle
           tar -czf "$GITHUB_WORKSPACE/localsend-s-linux-x64.tar.gz" bundle
-          ls -lh "$GITHUB_WORKSPACE/localsend-s-linux-x64.tar.gz"
+          tar -cJf "$GITHUB_WORKSPACE/localsend-s-linux-x64.tar.xz" bundle
+          ls -lh "$GITHUB_WORKSPACE"/localsend-s-linux-x64.tar.*
 
       - name: Upload linux
         uses: actions/upload-artifact@v4
         with:
           name: linux-x64
-          path: localsend-s-linux-x64.tar.gz
+          path: |
+            localsend-s-linux-x64.tar.gz
+            localsend-s-linux-x64.tar.xz
           if-no-files-found: error
 
       - name: Screenshot on virtual display
