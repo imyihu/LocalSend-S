@@ -26,6 +26,7 @@
 - **自动检查更新，一键换新版（电脑端）**：启动几秒后问一次 GitHub 的最新发行版，有新版就弹窗把这次更新了什么直接列出来；点「确认更新」自动下载便携包、自动解压覆盖到当前程序目录，按钮变成「重启更新」，点一下程序自己退出、换掉主程序、重新拉起新版本——不用手动解压、也不用手动替换文件，`data\` 里的设置和历史不动。另有「下次提醒」「不再提醒」两个选项
 - **安卓端同样可选**：弹窗列出更新内容，「立即更新」下载安装包并调起系统安装器，「下次提醒」这次先不动，「不再提醒」只忽略当前这个版本号
 - **更新检查可以关**：电脑端「窗口与其它」、安卓端「其它」区块里都有「自动检查更新」开关，默认开；重新打开会把「不再提醒」一起清掉
+- **一套界面，五个平台**：Windows、安卓、iOS、macOS、Linux 用的是同一套设计——一个「发送」入口、拖放即发、粘贴剪贴板并发送、收到文本自动进剪贴板、点卡片直接发开关，哪一端都一样
 - **真便携（Windows）**：设置、别名、传输记录都写在程序目录里，整个文件夹拷走就完成迁移
 
 ## 拖动到卡片自动发送，免去二次确认
@@ -52,10 +53,16 @@
 | 平台 | 文件 | 说明 |
 |---|---|---|
 | Windows | `localsend-simple-windows-portable.zip` | 便携压缩包，解压后双击 `LocalSend S.exe` 即用 |
-| Android | `localsend-simple-arm64.apk` | 仅 arm64-v8a，约 19.8 MB，白底青盘启动图标 |
-| Android（共存版） | `localsend-simple-arm64-coexist.apk` | 包名带 `.s` 后缀：`org.localsend.localsend_app.s`，桌面名字显示 **LocalSend S**。**包名不同，可与原版/旧版同时装在同一台手机上**（其余界面、功能、协议完全一致） |
+| Android | `localsend-s-arm64.apk` | 仅 arm64-v8a，常规包，白底青盘启动图标 |
+| Android（共存版） | `localsend-s-arm64-coexist.apk` | 包名带 `.s` 后缀：`org.localsend.localsend_app.s`，桌面名字显示 **LocalSend S**。**包名不同，可与原版/旧版同时装在同一台手机上**（其余界面、功能、协议完全一致） |
+| iOS | `localsend-s-ios-unsigned.ipa` | **未签名**，需自备证书签名（Sideloadly / AltStore / Xcode）；Bundle ID `org.localsend.localsendAppS`，可与原版同装 |
+| macOS（Apple Silicon） | `localsend-s-macos-arm64.zip` | **未签名**（ad-hoc），拖进「应用程序」，首次打开到「隐私与安全性」点「仍要打开」 |
+| macOS（Intel） | `localsend-s-macos-x64.zip` | 同上，Intel 芯片用这份 |
+| Linux x64 | `localsend-s-linux-x64.tar.xz` | 解压即用，运行 `bundle/localsend_app`（xz 比 gz 小约 1/3） |
 
-三份包都在最新发行版里，随版本一起更新；1.0.7 起两端都带自动检查更新，装一次以后升级不用再手动下载。
+全部包都在最新发行版里，随版本一起更新；1.0.7 起电脑端与安卓端都带自动检查更新，装一次以后升级不用再手动下载。
+
+> iOS / macOS 未签名是账号限制：没有 Apple 开发者账号就没法做正式签名。iOS 用自己的 Apple ID 或证书签一次即可安装；macOS 首次打开需在系统设置里放行一次。两端首次启动都会请求「本地网络」权限，必须允许，否则发现不了设备。
 
 ## 截图
 
@@ -71,7 +78,25 @@
 |---|---|---|
 | <img src="docs/screenshots/android-receive.png" width="230" alt="接收"> | <img src="docs/screenshots/android-send.png" width="230" alt="发送"> | <img src="docs/screenshots/android-settings.png" width="230" alt="设置"> |
 
-截图目录：`docs/screenshots/`（Desktop：`desktop-*.png`，Android：`android-*.png`）
+**iOS 版**（与安卓同一套界面代码，仅系统状态栏差异）
+
+| 接收 |
+|---|
+| <img src="docs/screenshots/ios-receive.png" width="230" alt="接收"> |
+
+**macOS 版**（左侧栏 + 右侧内容，深色/浅色同一套）
+
+| 接收 |
+|---|
+| <img src="docs/screenshots/macos-receive.png" width="560" alt="接收"> |
+
+**Linux 版**（与 macOS 同一份代码）
+
+| 接收 |
+|---|
+| <img src="docs/screenshots/linux-receive.png" width="560" alt="接收"> |
+
+截图目录：`docs/screenshots/`（Desktop：`desktop-*.png`，Android：`android-*.png`，iOS / macOS / Linux：`ios-*.png` / `macos-*.png` / `linux-*.png`）
 
 ---
 
@@ -153,9 +178,26 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 `
 
 ---
 
-## 更新日志
+## iOS / macOS / Linux 三端
 
-- **1.0.7** —— 自动检查更新：启动后看一眼 GitHub，有新版就弹窗列出更新内容；电脑端点「确认更新」自动下载、解压覆盖，再点「重启更新」自动换版重启；安卓端可选立即更新 / 下次提醒 / 不再提醒；两端设置里都能关掉自动检查
+三端和安卓共用同一份 `app/` 工程（`app/ios`、`app/macos`、`app/linux`），界面与业务代码完全一样，只是外壳不同：
+
+- **命名与标识**：Bundle ID 统一 `org.localsend.localsendAppS`（可与原版并存），显示名 `LocalSend S`，Linux 侧栏标题与窗口标题同名
+- **图标**：iOS 满画布白底 + 78% 青盘（系统自己裁圆角）；macOS 白底圆角块 + 青盘；Linux 透明底青盘 —— 由 `gen_apple_icons.py` 生成
+- **构建**：Windows 本机编不了 iOS / macOS，三端走 GitHub Actions 云构建，流水线 `.github/workflows/build_apple_linux_release.yml`（`ios` / `macos_arm` / `macos_intel` / `linux` 四个 job，可分别开关，另带模拟器 / 虚拟屏截图）
+
+```bash
+# 手动触发（在仓库根目录，需 gh 已登录）
+gh workflow run build_apple_linux_release.yml \
+  -f take_screenshots=true -f build_ios=true -f build_macos=true -f build_linux=true
+```
+
+- **无签名处理**：macOS 工程已改成 `CODE_SIGN_STYLE = Manual` + `CODE_SIGN_IDENTITY = "-"`、关闭 hardened runtime，CI 里再对 `Pods.xcodeproj` 打一遍同样的补丁，所以不需要开发者账号也能出包；iOS 用 `flutter build ios --release --no-codesign` 出未签名 ipa
+- **截图**：iOS 走模拟器 `xcrun simctl`，macOS 走 `screencapture`（启动后点掉「本地网络」授权弹窗、把窗口拉到 980×720 再截），Linux 走 Xvfb + `import`/`xwd`
+
+---
+
+- **1.0.7** —— 自动检查更新：启动后看一眼 GitHub，有新版就弹窗列出更新内容；电脑端点「确认更新」自动下载、解压覆盖，再点「重启更新」自动换版重启；安卓端可选立即更新 / 下次提醒 / 不再提醒；两端设置里都能关掉自动检查。同时补上 **iOS / macOS / Linux 三端**产物（iOS 未签名 ipa、macOS arm64/x64、Linux tar.xz）
 - **1.0.6** —— 发送页加「点卡片直接发」开关：点设备卡片是直接发送，还是先选中、再点「发送」确认，由你自己定；同时简化软件名称：项目、程序、窗口标题、「发送到」菜单统一叫 **LocalSend S**，设置页底部显示 `LocalSend S 1.0.6`，设备名默认按本机型号命名（如 `MSI MS-7B93`），端口默认 53317
 - **1.0.5** —— 资源管理器右键「发送到」能传文件了；静默启动不再闪一下窗口
 - **1.0.4** —— 设置里新增开机自启动、静默启动；标题栏加窗口置顶；退到后台完全静默（不弹通知、不响提示）

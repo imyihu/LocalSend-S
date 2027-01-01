@@ -25,6 +25,7 @@ The protocol, transport and encryption are unchanged — it still talks to the o
 - **Auto update check, one-click upgrade** (Windows): a few seconds after start the app asks GitHub for the latest release; if there is a newer one it opens a dialog listing that release's notes. **Confirm update** downloads the portable zip and unpacks it over the current program folder by itself, then the button turns into **Restart to update** — one click and the app exits, swaps the executable and relaunches the new build. No manual unzip, no file juggling; `data\` (settings and history) is left untouched. **Remind me later** and **Never remind me** are there too
 - **Android gets the same choice**: the dialog lists the notes, **Update now** downloads the APK and hands it to the system installer, **Remind me later** does nothing this time, **Never remind me** only ignores that one version
 - **The check can be switched off**: **Auto update check** sits in Settings on both platforms (Windows: Window & others, Android: Others), on by default; switching it back on also clears the ignored version
+- **One design, five platforms**: Windows, Android, iOS, macOS and Linux all share the same design — a single Send entry, drag-to-send, paste-clipboard-and-send, received text copied to the clipboard, and the click-to-send switch all behave the same wherever you run it
 - **Truly portable** (Windows): settings, alias and history live next to the executable, so copying the folder migrates everything
 
 ## One Send button instead of one entry per file type
@@ -42,11 +43,17 @@ The Android app used to offer six entries (Files / Media / Clipboard / Text / Fo
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows | `localsend-simple-windows-portable.zip` | Portable archive — unzip and double-click `localsend-simple.exe` |
-| Android | `localsend-simple-arm64.apk` | arm64-v8a only, white plate + teal disc launcher icon |
-| Android (coexisting) | `localsend-simple-arm64-coexist.apk` | Package name carries a `.s` suffix: `org.localsend.localsend_app.s`, launcher name shows **LocalSend S**. **Different package name, so it installs side by side with the original / older build on the same phone** (UI, features and protocol are identical) |
+| Windows | `localsend-simple-windows-portable.zip` | Portable archive — unzip and double-click `LocalSend S.exe` |
+| Android | `localsend-s-arm64.apk` | arm64-v8a only, white plate + teal disc launcher icon |
+| Android (coexisting) | `localsend-s-arm64-coexist.apk` | Package name carries a `.s` suffix: `org.localsend.localsend_app.s`, launcher name shows **LocalSend S**. **Different package name, so it installs side by side with the original / older build on the same phone** |
+| iOS | `localsend-s-ios-unsigned.ipa` | **Unsigned** — sign it yourself (Sideloadly / AltStore / Xcode). Bundle ID `org.localsend.localsendAppS`, so it coexists with the official app |
+| macOS (Apple Silicon) | `localsend-s-macos-arm64.zip` | **Unsigned** (ad-hoc) — drag into Applications, then allow it once under Privacy & Security |
+| macOS (Intel) | `localsend-s-macos-x64.zip` | Same, for Intel Macs |
+| Linux x64 | `localsend-s-linux-x64.tar.xz` | Unpack and run `bundle/localsend_app` (xz is about a third smaller than gz) |
 
-Both Android APKs live in the [v1.0.3](https://github.com/imyihu/localsend-simple/releases/tag/v1.0.3) release (v1.0.4 only touched the Windows side, the APKs are unchanged); take the Windows archive from the latest release.
+Every package lives in the latest release and is rebuilt with each version; since 1.0.7 the desktop and Android builds check for updates by themselves.
+
+> iOS and macOS are unsigned because there is no Apple Developer account behind this project. For iOS, sign the ipa once with your own Apple ID or certificate; on macOS you allow it once in System Settings. Both ask for the Local network permission on first launch — it must be granted, otherwise no devices are discovered.
 
 ## Screenshots
 
@@ -62,7 +69,25 @@ Both Android APKs live in the [v1.0.3](https://github.com/imyihu/localsend-simpl
 |---|---|---|
 | <img src="docs/screenshots/android-receive.png" width="230" alt="Receive"> | <img src="docs/screenshots/android-send.png" width="230" alt="Send"> | <img src="docs/screenshots/android-settings.png" width="230" alt="Settings"> |
 
-Screenshot files live in `docs/screenshots/` (`desktop-*.png` / `android-*.png`).
+Screenshot files live in `docs/screenshots/` (`desktop-*.png`, `android-*.png`, `ios-*.png`, `macos-*.png`, `linux-*.png`).
+
+**iOS** (same UI code as Android, only the status bar differs)
+
+| Receive |
+|---|
+| <img src="docs/screenshots/ios-receive.png" width="230" alt="Receive"> |
+
+**macOS** (left rail plus content, same palette in light and dark)
+
+| Receive |
+|---|
+| <img src="docs/screenshots/macos-receive.png" width="560" alt="Receive"> |
+
+**Linux** (built from the same code as macOS)
+
+| Receive |
+|---|
+| <img src="docs/screenshots/linux-receive.png" width="560" alt="Receive"> |
 
 ## Drag onto a card to send — no second confirmation
 
@@ -144,9 +169,28 @@ To build a variant that **coexists** with the official / older app, add the line
 
 ---
 
+## iOS / macOS / Linux
+
+All three reuse the same `app/` project (`app/ios`, `app/macos`, `app/linux`); only the shell differs, the UI and business code are the Android ones:
+
+- **Identity**: Bundle ID `org.localsend.localsendAppS` everywhere (so it coexists with the official app), display name `LocalSend S`, and the Linux window/header title matches
+- **Icons**: iOS is a full-bleed white canvas with a 78% teal disc (the system rounds the corners), macOS a white rounded plate with the disc, Linux a transparent disc — all generated by `gen_apple_icons.py`
+- **Build**: iOS and macOS cannot be built on Windows, so all three go through GitHub Actions: `.github/workflows/build_apple_linux_release.yml` with `ios` / `macos_arm` / `macos_intel` / `linux` jobs (each switchable) plus simulator / virtual-display screenshots
+
+```bash
+# manual trigger, from the repo root with gh logged in
+gh workflow run build_apple_linux_release.yml \
+  -f take_screenshots=true -f build_ios=true -f build_macos=true -f build_linux=true
+```
+
+- **No signing account**: the macOS project uses `CODE_SIGN_STYLE = Manual` with `CODE_SIGN_IDENTITY = "-"` and hardened runtime off, and CI applies the same patch to `Pods.xcodeproj`, so no developer account is needed; iOS ships an unsigned ipa from `flutter build ios --release --no-codesign`
+- **Screenshots**: iOS through `xcrun simctl`, macOS through `screencapture` (the network-permission prompt is dismissed and the window is resized to 980×720 first), Linux through Xvfb with `import` / `xdw`
+
+---
+
 ## Changelog
 
-- **1.0.7** — Auto update check: on start the app asks GitHub and, when a newer release exists, shows its notes in a dialog; on Windows **Confirm update** downloads and unpacks over the program folder, then **Restart to update** swaps the executable and relaunches; on Android you pick Update now / Remind me later / Never remind me; both platforms can switch the check off in Settings
+- **1.0.7** — Auto update check: on start the app asks GitHub and, when a newer release exists, shows its notes in a dialog; on Windows **Confirm update** downloads and unpacks over the program folder, then **Restart to update** swaps the executable and relaunches; on Android you pick Update now / Remind me later / Never remind me; both platforms can switch the check off in Settings. Also adds the **iOS / macOS / Linux** builds (unsigned iOS ipa, macOS arm64/x64, Linux tar.xz)
 - **1.0.6** — New "click a card to send" switch on the Send page: decide whether clicking a device card sends right away or just selects the device for a later **Send**; app name simplified — project, executable, window title and the **Send To** entry are all **LocalSend S** now, Settings shows `LocalSend S 1.0.6`, the device name defaults to the machine model (e.g. `MSI MS-7B93`) and the default port is 53317
 - **1.0.5** — Explorer's **Send To** menu now really hands files over; silent start no longer flashes a window
 - **1.0.4** — Settings gained launch-at-login and silent start; a pin in the title bar keeps the window on top; background mode is fully silent (no notification, no sound)
