@@ -236,6 +236,19 @@ namespace LSApple
             }
         }
 
+        // 整文件 SHA-256（大写十六进制，与 LocalSend 协议里的 sha256 字段一致）
+        public static string FileSha256Hex(string path)
+        {
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536))
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] h = sha.ComputeHash(fs);
+                StringBuilder sb = new StringBuilder(h.Length * 2);
+                for (int i = 0; i < h.Length; i++) sb.Append(h[i].ToString("x2", CultureInfo.InvariantCulture));
+                return sb.ToString();
+            }
+        }
+
         public static string RandHex(int bytes)
         {
             byte[] b = new byte[bytes];

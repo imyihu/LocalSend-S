@@ -148,6 +148,7 @@ namespace LSApple
         TextBlock _serverState, _serverAddr, _recvDest; Button _btnOpenDest, _btnChangeDest;
         ToggleButton _swQuickSave, _swQuickSave2, _swCopyText, _swEncryption, _swRequirePin, _swTray;
         ToggleButton _swAutoStart, _swSilent, _swSendTo, _swCardSend, _swUpdate;
+        ToggleButton _swVerifySum, _swCreateSum;
         Button _btnTop;
         Border _incomingCard; TextBlock _incomingTitle, _incomingFrom; ItemsControl _incomingFileList;
         Button _btnDecline, _btnAccept;
@@ -375,6 +376,8 @@ namespace LSApple
             _swSendTo = El<ToggleButton>("SwSendTo");
             _swCardSend = El<ToggleButton>("SwCardSend");
             _swUpdate = El<ToggleButton>("SwUpdate");
+            _swVerifySum = El<ToggleButton>("SwVerifySum");
+            _swCreateSum = El<ToggleButton>("SwCreateSum");
             _btnTop = El<Button>("BtnTop");
             _incomingCard = El<Border>("IncomingCard");
             _incomingTitle = El<TextBlock>("IncomingTitle");
@@ -1259,6 +1262,22 @@ namespace LSApple
             S.Save();
         }
 
+        void SetVerifySum(bool on)
+        {
+            if (_suspend) return;
+            S.VerifyChecksums = on;
+            _swVerifySum.IsChecked = on;
+            S.Save();
+        }
+
+        void SetCreateSum(bool on)
+        {
+            if (_suspend) return;
+            S.CreateChecksums = on;
+            _swCreateSum.IsChecked = on;
+            S.Save();
+        }
+
         void AcceptPending()
         {
             if (_pending == null) return;
@@ -1342,6 +1361,10 @@ namespace LSApple
             _swSendTo.Unchecked += delegate { SetSendTo(false); };
             _swCardSend.Checked += delegate { SetCardSend(true); };
             _swCardSend.Unchecked += delegate { SetCardSend(false); };
+            _swVerifySum.Checked += delegate { SetVerifySum(true); };
+            _swVerifySum.Unchecked += delegate { SetVerifySum(false); };
+            _swCreateSum.Checked += delegate { SetCreateSum(true); };
+            _swCreateSum.Unchecked += delegate { SetCreateSum(false); };
             if (_swUpdate != null)
             {
                 _swUpdate.Checked += delegate
@@ -1665,6 +1688,8 @@ namespace LSApple
             _swAutoStart.IsChecked = S.AutoStart;
             _swSilent.IsChecked = S.SilentStart;
             _swSendTo.IsChecked = S.SendToMenu;
+            _swVerifySum.IsChecked = S.VerifyChecksums;
+            _swCreateSum.IsChecked = S.CreateChecksums;
             if (_swCardSend != null) _swCardSend.IsChecked = S.SendOnCardClick;
             if (_swUpdate != null) _swUpdate.IsChecked = S.AutoCheckUpdate;
             if (_cardSendHint != null) _cardSendHint.Text = S.SendOnCardClick ? "点卡片直接发" : "点卡片先选中";

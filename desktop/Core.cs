@@ -79,6 +79,10 @@ namespace LSApple
         public bool CopyTextToClipboard = true;
         public bool RequirePin = false;
         public string Pin = "";
+        // 收文件时验证对方给出的 SHA-256，不一致就丢弃并报错
+        public bool VerifyChecksums = true;
+        // 发文件前先算好 SHA-256 写进协议，让对方也能校验
+        public bool CreateChecksums = false;
         public bool Encryption = true;
         public bool MinimizeToTray = true;
         // 跟随系统启动（写 HKCU\...\Run）
@@ -125,6 +129,8 @@ namespace LSApple
                         s.CopyTextToClipboard = d.ContainsKey("copyTextToClipboard") ? Jx.Bool(d, "copyTextToClipboard") : true;
                         s.RequirePin = Jx.Bool(d, "requirePin");
                         s.Pin = Jx.Str(d, "pin");
+                        s.VerifyChecksums = d.ContainsKey("verifyChecksums") ? Jx.Bool(d, "verifyChecksums") : true;
+                        s.CreateChecksums = d.ContainsKey("createChecksums") ? Jx.Bool(d, "createChecksums") : false;
                         s.Encryption = Jx.Bool(d, "encryption");
                         s.MinimizeToTray = Jx.Bool(d, "minimizeToTray");
                         s.AutoStart = Jx.Bool(d, "autoStart");
@@ -301,6 +307,8 @@ namespace LSApple
             sb.Append("  ").Append(Json.P("quickSave", QuickSave)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("copyTextToClipboard", CopyTextToClipboard)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("requirePin", RequirePin)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("verifyChecksums", VerifyChecksums)).Append(",\r\n");
+            sb.Append("  ").Append(Json.P("createChecksums", CreateChecksums)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("pin", Pin)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("encryption", Encryption)).Append(",\r\n");
             sb.Append("  ").Append(Json.P("minimizeToTray", MinimizeToTray)).Append(",\r\n");
@@ -1146,7 +1154,8 @@ namespace LSApple
             long got = 0;
             bool ok = true;
             System.Security.Cryptography.SHA256 sha = null;
-            if (!string.IsNullOrEmpty(f.Sha)) sha = System.Security.Cryptography.SHA256.Create();
+            // 只有对方给了 sha256 且本机开启了「接收时验证校验和」，才边收边算
+            if (S.VerifyChecksums && !string.IsNullOrEmpty(f.Sha)) sha = System.Security.Cryptography.SHA256.Create();
             try
             {
                 using (FileStream fs = new FileStream(full, FileMode.Create, FileAccess.Write, FileShare.None, 65536))
@@ -1167,13 +1176,14 @@ namespace LSApple
             }
             catch { ok = false; }
 
+            bool badSum = false;
             if (sha != null)
             {
                 try
                 {
                     sha.TransformFinalBlock(new byte[0], 0, 0);
                     string hex = BitConverter.ToString(sha.Hash).Replace("-", "");
-                    if (!string.Equals(hex, f.Sha, StringComparison.OrdinalIgnoreCase)) ok = false;
+                    if (!string.Equals(hex, f.Sha, StringComparison.OrdinalIgnoreCase)) { ok = false; badSum = true; }
                 }
                 catch { }
                 try { sha.Dispose(); } catch { }
@@ -1182,6 +1192,11 @@ namespace LSApple
             if (!ok || ses.Cancelled)
             {
                 try { File.Delete(full); } catch { }
+                if (badSum)
+                {
+                    Action<string> tt = Toast;
+                    if (tt != null) { try { tt("「" + f.Name + "」校验和不匹配，已丢文件"); } catch { } }
+                }
                 ctx.Respond(ses.Cancelled ? 409 : 422, "{}");
                 return;
             }
@@ -1258,6 +1273,19 @@ namespace LSApple
                 foreach (SendItem it in t.Items) total += it.Size;
                 t.SetTotal(total);
 
+                // 开了「发送时创建校验和」：先把每个文件的 SHA-256 算出来，随后写进 prepare-upload
+                string[] shas = null;
+                if (S.CreateChecksums && t.Items.Count > 0)
+                {
+                    shas = new string[t.Items.Count];
+                    t.SetStatus("正在计算校验和…");
+                    for (int i = 0; i < t.Items.Count; i++)
+                    {
+                        if (t.Cancelled) break;
+                        try { shas[i] = Util.FileSha256Hex(t.Items[i].Path); } catch { shas[i] = null; }
+                    }
+                }
+
                 StringBuilder files = new StringBuilder();
                 for (int i = 0; i < t.Items.Count; i++)
                 {
@@ -1268,6 +1296,7 @@ namespace LSApple
                     files.Append(Json.P("fileName", it.Name)).Append(",");
                     files.Append(Json.P("size", it.Size)).Append(",");
                     files.Append(Json.P("fileType", it.Mime));
+                    if (shas != null && !string.IsNullOrEmpty(shas[i])) files.Append(",").Append(Json.P("sha256", shas[i]));
                     files.Append("}");
                 }
                 string prepBody = "{\"info\":" + MyInfoJson(false) + ",\"files\":{" + files + "}}";

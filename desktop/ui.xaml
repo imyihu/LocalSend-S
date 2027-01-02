@@ -909,6 +909,35 @@
 
                 <Border Style="{StaticResource Card}">
                   <StackPanel>
+                    <TextBlock Text="数据校验" FontSize="11" Foreground="#A1A1A6"/>
+                    <Grid Margin="0,10,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="接收时验证校验和" Style="{StaticResource Row}"/>
+                        <TextBlock Text="收完按对方给出的 SHA-256 复核，对不上就丢文件并报错" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwVerifySum" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="#EFEFF2" Margin="0,12,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="发送时创建校验和" Style="{StaticResource Row}"/>
+                        <TextBlock Text="发送前先算好每个文件的 SHA-256 一并发出，对方可核对；文件很大时会多花一点时间" FontSize="11" Foreground="#A1A1A6" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton x:Name="SwCreateSum" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
                     <TextBlock Text="窗口与其它" FontSize="11" Foreground="#A1A1A6"/>
                     <Grid Margin="0,10,0,0">
                       <Grid.ColumnDefinitions>
