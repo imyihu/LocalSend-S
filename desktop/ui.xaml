@@ -1013,7 +1013,7 @@
                   </StackPanel>
                 </Border>
 
-                <TextBlock x:Name="VersionText" Text="LocalSend S 1.0.7" FontSize="10.5" Foreground="#C3C3C8" Margin="2,2,0,0"/>
+                <TextBlock x:Name="VersionText" Text="LocalSend S 1.0.8" FontSize="10.5" Foreground="#C3C3C8" Margin="2,2,0,0"/>
               </StackPanel>
             </ScrollViewer>
           </Grid>

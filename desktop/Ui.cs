@@ -157,7 +157,7 @@ namespace LSApple
         TextBox _txtAlias, _txtPort, _txtDest, _txtPin; Button _btnBrowseDest2; Grid _pinRow;
         TextBlock _netInfo; Button _btnRestart; TextBlock _versionText;
         // 设置页最下方显示的软件版本号；发版时改这一处
-        public const string AppVersion = "1.0.7";
+        public const string AppVersion = "1.0.8";
         Border _toast; TextBlock _toastText;
         Border _rootBorder;
         ColumnDefinition _sideCol; Grid _sideHead; Button _btnCollapse; System.Windows.Shapes.Path _chev;
